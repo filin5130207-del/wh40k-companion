@@ -256,6 +256,13 @@ check("blood pact official paste keeps the unlabeled preamble", () => {
     const stormsword = pact.units.find((unit) => unit.name === "Stormsword");
     const killer = stormsword.items.find((item) => item.kind === "enhancement");
     assert.equal(killer.match.enhancement.name, "Titan Killer");
+    assert.equal(statusOf(pact, "Krieg Combat Engineers", "Remote Mine"), "ability");
+    const engineers = pact.units.find((unit) => unit.name === "Krieg Combat Engineers");
+    const mine = engineers.items.find((item) => item.name === "Remote Mine");
+    assert.equal(mine.match.name, "Remote Mine");
+    assert.ok((mine.match.text || "").includes("mortal wounds"));
+    assert.equal(statusOf(pact, "Cadian Command Squad", "Regimental Standard"), "unmatched");
+    assert.equal(statusOf(pact, "Bullgryn Squad", "Brute Shield"), "unmatched");
     assert.ok(pact.units.every((unit) => unit.items.every((item) => item.kind !== "gear" || !item.isModel)));
     const gg = run("gg.txt");
     const terminators = gg.units.find((unit) => unit.name === "Terminator Squad");

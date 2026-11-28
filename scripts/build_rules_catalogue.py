@@ -3,9 +3,11 @@
 
 The published archive is the whole snapshot. This script keeps the fields a
 text roster needs: faction, army rule, detachments and stratagems, model
-profiles, and weapon profiles. Unit ability text is dropped. Shared Space
-Marine datasheets stay on space-marines; other books point at them with
-sharedUnitIds.
+profiles, and weapon profiles. Unit ability text is dropped, except the
+Remote Mine wargear ability. A gear line with that name is the ability, not
+a weapon. Shields and other wargear abilities, such as a regimental standard,
+are not kept. Shared Space Marine datasheets stay on space-marines; other
+books point at them with sharedUnitIds.
 
 Source archive (catalog.json sha256):
 https://github.com/wh-rules/wh-rules-data/releases/download/standard-r4-s1-e1/standard-r4-s1-e1.zip
@@ -74,6 +76,23 @@ def model_profile(entry: dict) -> dict:
     }
 
 
+def _is_remote_mine(name: str) -> bool:
+    text = str(name or "").replace("’", "'").replace("‘", "'").lower()
+    cleaned = "".join(ch if ch.isalnum() else " " for ch in text)
+    return " ".join(cleaned.split()) == "remote mine"
+
+
+def remote_mine_abilities(unit: dict) -> list[dict]:
+    """Keep only the Remote Mine wargear ability, including its datasheet text."""
+    rows = []
+    for ability in unit.get("wargearAbilities") or []:
+        name = ability.get("name") or ""
+        if not _is_remote_mine(name):
+            continue
+        rows.append({"name": name, "text": ability.get("text") or ""})
+    return rows
+
+
 def slim_unit(unit: dict, source: str) -> dict:
     weapons = [weapon(row, "ranged") for row in unit.get("ranged") or []]
     weapons += [weapon(row, "melee") for row in unit.get("melee") or []]
@@ -89,6 +108,9 @@ def slim_unit(unit: dict, source: str) -> dict:
             if ability.get("name")
         ],
     }
+    mines = remote_mine_abilities(unit)
+    if mines:
+        slim["wargearAbilities"] = mines
     leaked = PROSE_UNIT_KEYS.intersection(slim)
     if leaked:
         raise SystemExit(f"unit prose {leaked} on {slim.get('id')}")

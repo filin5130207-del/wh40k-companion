@@ -477,12 +477,21 @@
     return hits.length === 1 ? hits[0] : null;
   }
 
+  function remoteMineAbility(unit, name) {
+    if (!unit || norm(name) !== "remote mine") return null;
+    const ability = (unit.wargearAbilities || []).find((row) => norm(row.name) === "remote mine");
+    if (!ability) return null;
+    return { status: "ability", name: ability.name || "Remote Mine", text: ability.text || "" };
+  }
+
   function matchGear(name, unit, enhancements) {
     const key = weaponKey(name);
     if (unit) {
       const hits = (unit.weapons || []).filter((weapon) => sameWeapon(weaponKey(weapon.name), key));
       if (hits.length === 1) return { status: "weapon", weapon: hits[0] };
       if (hits.length > 1) return { status: "modes", weapons: hits };
+      const mine = remoteMineAbility(unit, name);
+      if (mine) return mine;
       const ability = (unit.abilityNames || []).find((abilityName) => norm(abilityName) === norm(name));
       if (ability) return { status: "ability", name: ability };
     }
