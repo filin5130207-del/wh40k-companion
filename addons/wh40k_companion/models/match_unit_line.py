@@ -74,52 +74,9 @@ class Wh40kMatchUnitLine(models.Model):
     @api.model
     def _slots_from_unit(self, unit):
         """One dropdown row per miniature on the roster models of ``unit``."""
-        slots = []
         if not unit:
-            return slots
-        for model in unit.model_ids:
-            qty = int(model.quantity or 1)
-            if qty < 1:
-                qty = 1
-            wounds = self._wound_value(model.wounds)
-            name = model.name or unit.name or "Model"
-            for index in range(qty):
-                slots.append(
-                    {
-                        "key": "%s:%s" % (model.id, index),
-                        "model_id": model.id,
-                        "index": index,
-                        "name": name if qty == 1 else "%s %s" % (name, index + 1),
-                        "models": 1,
-                        "models_remaining": 1,
-                        "wounds": wounds,
-                        "wounds_remaining": wounds,
-                        "destroyed": False,
-                        "undo": [],
-                    }
-                )
-        if slots:
-            return slots
-        count = int(unit.quantity or 1) or 1
-        if count < 1:
-            count = 1
-        name = unit.name or "Model"
-        for index in range(count):
-            slots.append(
-                {
-                    "key": "unit:%s:%s" % (unit.id, index),
-                    "model_id": False,
-                    "index": index,
-                    "name": name if count == 1 else "%s %s" % (name, index + 1),
-                    "models": 1,
-                    "models_remaining": 1,
-                    "wounds": 1,
-                    "wounds_remaining": 1,
-                    "destroyed": False,
-                    "undo": [],
-                }
-            )
-        return slots
+            return []
+        return unit._model_row_seed()
 
     def _parsed_model_state(self):
         self.ensure_one()

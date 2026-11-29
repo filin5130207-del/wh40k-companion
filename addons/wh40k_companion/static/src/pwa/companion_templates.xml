@@ -201,7 +201,7 @@
             </div>
             <button type="button" class="wh40k-btn" t-on-click="this.closeRosterDetail">Назад</button>
         </div>
-        <p class="wh40k-swipe-hint">Как в матче: список юнитов и даташит по нажатию. Кнопка «Оружие» показывает выбранное оружие отряда. Иконка § переключает юниты / правила армии. Без -W / -M / Destroy.</p>
+        <p class="wh40k-swipe-hint">Как в матче: нажатие на отряд открывает его характеристики, «Модели» разворачивает конкретные миниатюры, «Оружие» показывает выбранное оружие. Здесь же можно переименовать юнит и отдельные модели. Иконка § переключает юниты / правила армии.</p>
     </section>
 
     <section class="wh40k-panel wh40k-roster-detail-pane" t-if="this.state.rosterDetail">
@@ -240,28 +240,7 @@
         </t>
         <t t-else="">
             <t t-foreach="this.rosterDetailUnits" t-as="unit" t-key="unit.id">
-                <div class="wh40k-unit-card wh40k-unit-readonly">
-                    <button type="button" class="wh40k-squad-hit" t-on-click="() => this.openDatasheet(unit)">
-                        <strong t-out="unit.name"/>
-                        <span class="wh40k-muted wh40k-squad-status" t-out="this.rosterUnitLabel(unit)"/>
-                        <span class="wh40k-muted wh40k-readonly-hint">Даташит · без изменения состояния</span>
-                    </button>
-                    <div class="wh40k-unit-actions">
-                        <button type="button" class="wh40k-btn"
-                                t-att-class="{'active': this.weaponsOpen(unit)}"
-                                t-att-aria-expanded="this.weaponsOpen(unit) ? 'true' : 'false'"
-                                t-on-click.stop="() => this.toggleWeapons(unit)">
-                            Оружие
-                        </button>
-                    </div>
-                    <t t-if="this.weaponsOpen(unit)">
-                        <div class="wh40k-char-panel" t-on-click.stop="">
-                            <t t-set="weaponRows" t-value="this.rosterWeaponRows(unit)"/>
-                            <t t-call="wh40k_companion.WeaponLines"/>
-                            <p t-if="!this.rosterWeaponRows(unit).length" class="wh40k-muted">Нет оружия.</p>
-                        </div>
-                    </t>
-                </div>
+                <t t-call="wh40k_companion.SquadCard"/>
             </t>
             <p t-if="!this.rosterDetailUnits.length" class="wh40k-muted">Нет юнитов в ростере.</p>
         </t>
@@ -419,12 +398,30 @@
 
 <t t-name="wh40k_companion.SquadCard">
     <div class="wh40k-unit-card" t-att-class="{'destroyed': unit.destroyed}">
+        <t t-if="this.isRosterDetailUnit(unit) and this.unitRenameOpen(unit)">
+            <div class="wh40k-row" style="margin-bottom: 0.5rem;">
+                <input class="wh40k-input"
+                       type="text"
+                       t-att-value="this.state.rosterUnitRenameName"
+                       t-on-input="this.onRosterUnitRenameInput"
+                       t-on-keydown="this.onRosterUnitRenameKey"
+                       t-att-disabled="this.state.busy"
+                       aria-label="Название юнита"/>
+                <button type="button" class="wh40k-btn wh40k-btn-primary"
+                        t-on-click.stop="() => this.saveRosterUnitRename(unit.id)"
+                        t-att-disabled="this.state.busy">Сохранить</button>
+                <button type="button" class="wh40k-btn"
+                        t-on-click.stop="this.cancelRosterUnitRename"
+                        t-att-disabled="this.state.busy">Отмена</button>
+            </div>
+        </t>
         <button type="button" class="wh40k-squad-hit"
                 t-att-class="{'active': this.charsOpen(unit)}"
                 t-att-aria-expanded="this.charsOpen(unit) ? 'true' : 'false'"
                 t-on-click="() => this.toggleSquadChars(unit)">
             <strong t-out="unit.name"/>
-            <span class="wh40k-muted wh40k-squad-status" t-out="this.unitStatusLabel(unit)"/>
+            <span class="wh40k-muted wh40k-squad-status"
+                  t-out="this.isRosterDetailUnit(unit) ? this.rosterUnitLabel(unit) : this.unitStatusLabel(unit)"/>
         </button>
         <div class="wh40k-unit-actions">
             <button type="button" class="wh40k-btn"
@@ -439,12 +436,16 @@
                     t-on-click.stop="() => this.toggleWeapons(unit)">
                 Оружие
             </button>
+            <button t-if="this.isRosterDetailUnit(unit)"
+                    type="button" class="wh40k-btn"
+                    t-on-click.stop="() => this.startRosterUnitRename(unit)"
+                    t-att-disabled="this.state.busy">Переименовать</button>
         </div>
         <t t-if="this.weaponsOpen(unit)">
             <div class="wh40k-char-panel" t-on-click.stop="">
-                <t t-set="weaponRows" t-value="this.matchWeaponRows(unit)"/>
+                <t t-set="weaponRows" t-value="this.isRosterDetailUnit(unit) ? this.rosterWeaponRows(unit) : this.matchWeaponRows(unit)"/>
                 <t t-call="wh40k_companion.WeaponLines"/>
-                <p t-if="!this.matchWeaponRows(unit).length" class="wh40k-muted">Нет оружия.</p>
+                <p t-if="!(this.isRosterDetailUnit(unit) ? this.rosterWeaponRows(unit).length : this.matchWeaponRows(unit).length)" class="wh40k-muted">Нет оружия.</p>
             </div>
         </t>
         <t t-if="this.charsOpen(unit)">
@@ -471,24 +472,46 @@
                             <p t-if="!this.modelCharacteristicLine(unit, row)" class="wh40k-muted">Нет характеристик.</p>
                         </t>
                         <div class="wh40k-unit-actions" t-on-click.stop="">
-                            <button type="button" class="wh40k-btn"
-                                    t-att-disabled="row.destroyed || row.models_remaining &gt;= row.models"
-                                    t-on-click.stop="() => this.adjustModel(unit, row, 'models', 1)">+M</button>
-                            <button type="button" class="wh40k-btn"
-                                    t-att-disabled="row.destroyed || row.models_remaining &lt;= 0"
-                                    t-on-click.stop="() => this.adjustModel(unit, row, 'models', -1)">−M</button>
-                            <button type="button" class="wh40k-btn"
-                                    t-att-disabled="row.destroyed || row.wounds_remaining &gt;= row.wounds"
-                                    t-on-click.stop="() => this.adjustModel(unit, row, 'wounds', 1)">+W</button>
-                            <button type="button" class="wh40k-btn"
-                                    t-att-disabled="row.destroyed || row.wounds_remaining &lt;= 0"
-                                    t-on-click.stop="() => this.adjustModel(unit, row, 'wounds', -1)">−W</button>
-                            <button type="button" class="wh40k-btn wh40k-btn-danger"
-                                    t-att-disabled="row.destroyed"
-                                    t-on-click.stop="() => this.destroyModel(unit, row)">Уничтожить</button>
-                            <button type="button" class="wh40k-btn wh40k-btn-undo"
-                                    t-att-disabled="!this.canUndoModel(row)"
-                                    t-on-click.stop="() => this.undoModel(unit, row)">Отменить</button>
+                            <t t-if="this.isRosterDetailUnit(unit)">
+                                <t t-if="this.modelRenameOpen(unit, row)">
+                                    <input class="wh40k-input"
+                                           type="text"
+                                           t-att-value="this.state.rosterModelRenameName"
+                                           t-on-input="this.onRosterModelRenameInput"
+                                           t-on-keydown="this.onRosterModelRenameKey"
+                                           t-att-disabled="this.state.busy"
+                                           aria-label="Название модели"/>
+                                    <button type="button" class="wh40k-btn wh40k-btn-primary"
+                                            t-on-click.stop="() => this.saveRosterModelRename(unit.id, row.key)"
+                                            t-att-disabled="this.state.busy">Сохранить</button>
+                                    <button type="button" class="wh40k-btn"
+                                            t-on-click.stop="this.cancelRosterModelRename"
+                                            t-att-disabled="this.state.busy">Отмена</button>
+                                </t>
+                                <button t-else="" type="button" class="wh40k-btn"
+                                        t-on-click.stop="() => this.startRosterModelRename(unit, row)"
+                                        t-att-disabled="this.state.busy">Переименовать</button>
+                            </t>
+                            <t t-else="">
+                                <button type="button" class="wh40k-btn"
+                                        t-att-disabled="row.destroyed || row.models_remaining &gt;= row.models"
+                                        t-on-click.stop="() => this.adjustModel(unit, row, 'models', 1)">+M</button>
+                                <button type="button" class="wh40k-btn"
+                                        t-att-disabled="row.destroyed || row.models_remaining &lt;= 0"
+                                        t-on-click.stop="() => this.adjustModel(unit, row, 'models', -1)">−M</button>
+                                <button type="button" class="wh40k-btn"
+                                        t-att-disabled="row.destroyed || row.wounds_remaining &gt;= row.wounds"
+                                        t-on-click.stop="() => this.adjustModel(unit, row, 'wounds', 1)">+W</button>
+                                <button type="button" class="wh40k-btn"
+                                        t-att-disabled="row.destroyed || row.wounds_remaining &lt;= 0"
+                                        t-on-click.stop="() => this.adjustModel(unit, row, 'wounds', -1)">−W</button>
+                                <button type="button" class="wh40k-btn wh40k-btn-danger"
+                                        t-att-disabled="row.destroyed"
+                                        t-on-click.stop="() => this.destroyModel(unit, row)">Уничтожить</button>
+                                <button type="button" class="wh40k-btn wh40k-btn-undo"
+                                        t-att-disabled="!this.canUndoModel(row)"
+                                        t-on-click.stop="() => this.undoModel(unit, row)">Отменить</button>
+                            </t>
                         </div>
                     </div>
                 </t>

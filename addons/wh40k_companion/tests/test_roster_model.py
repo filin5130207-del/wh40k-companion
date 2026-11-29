@@ -84,6 +84,34 @@ class TestWh40kRosterModel(Wh40kPlayerMixin, TransactionCase):
         roster.with_user(self.user_a).unlink_for_owner(self.user_a.partner_id)
         self.assertFalse(roster.exists())
 
+    def test_owner_can_rename_unit_and_individual_model_rows(self):
+        roster = self._make_tiny_roster(self.user_a, name="Rename Models")
+        unit = roster.force_ids.detachment_ids.unit_ids[:1]
+        renamed_unit = unit.with_user(self.user_a).rename_for_owner(
+            self.user_a.partner_id, "  Nobz Mob  "
+        )
+        self.assertEqual(renamed_unit["name"], "Nobz Mob")
+        self.assertEqual(unit.name, "Nobz Mob")
+
+        rows = unit._model_row_seed()
+        self.assertLen(rows, 2)
+        first_key = rows[0]["key"]
+        renamed_model = unit.with_user(self.user_a).rename_model_row_for_owner(
+            self.user_a.partner_id, first_key, "  Boss Nob  "
+        )
+        renamed_rows = {row["key"]: row["name"] for row in renamed_model["model_rows"]}
+        self.assertEqual(renamed_rows[first_key], "Boss Nob")
+        self.assertNotEqual(renamed_rows[rows[1]["key"]], "Boss Nob")
+
+        with self.assertRaises(UserError):
+            unit.rename_model_row_for_owner(self.user_a.partner_id, first_key, " ")
+        with self.assertRaises(UserError):
+            unit.rename_model_row_for_owner(self.user_a.partner_id, "missing:0", "Nope")
+        with self.assertRaises(AccessError):
+            unit.rename_for_owner(self.user_b.partner_id, "Stolen Unit")
+        with self.assertRaises(AccessError):
+            unit.rename_model_row_for_owner(self.user_b.partner_id, first_key, "Stolen Model")
+
     def test_cannot_delete_roster_used_in_match(self):
         host_roster = self._make_tiny_roster(self.user_a, name="Locked Host")
         guest_roster = self._make_tiny_roster(self.user_b, name="Locked Guest")

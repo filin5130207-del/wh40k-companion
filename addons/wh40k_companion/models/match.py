@@ -667,22 +667,7 @@ class Wh40kMatch(models.Model):
         units = self.env["wh40k.unit"].sudo().browse(unit_ids)
         units.mapped("model_ids.weapon_ids")
         for unit in units:
-            grouped[unit.id] = [
-                {
-                    "id": model.id,
-                    "name": model.name or "",
-                    "quantity": model.quantity or 1,
-                    "M": model.movement or "",
-                    "T": model.toughness or "",
-                    "Sv": model.save or "",
-                    "W": model.wounds or "",
-                    "LD": model.leadership or "",
-                    "OC": model.objective_control or "",
-                    "InSv": model.invuln_save or "",
-                    "weapons": self._weapon_lines(model),
-                }
-                for model in unit.model_ids
-            ]
+            grouped[unit.id] = unit.to_model_profiles_payload()
         return grouped
 
     def _attach_unit_profiles(self, unit_state):

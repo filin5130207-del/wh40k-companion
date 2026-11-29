@@ -866,6 +866,11 @@ export function createInitialState(initialJoinToken = "") {
         rosterRenameName: "",
         rosterDetail: null,
         rosterDetailPaneMode: "units",
+        rosterUnitRenameId: null,
+        rosterUnitRenameName: "",
+        rosterModelRenameUnitId: null,
+        rosterModelRenameKey: "",
+        rosterModelRenameName: "",
         missions: [],
         importPreview: null,
         create: {
