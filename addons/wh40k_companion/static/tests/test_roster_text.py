@@ -144,21 +144,14 @@ class RosterTextTest(unittest.TestCase):
         self.assertTrue(by_name["Terminator"]["weapons"])
 
         wolves = next(unit for unit in units if unit["name"] == "Wolf Guard Terminators")
+        self.assertIn("Storm Shield", wolves["extra_text"].splitlines())
         shield_names = [
             weapon["name"]
             for model in wolves["models"]
             for weapon in model["weapons"]
             if weapon["name"].lower() == "storm shield"
         ]
-        self.assertTrue(shield_names)
-        shield = next(
-            weapon
-            for model in wolves["models"]
-            for weapon in model["weapons"]
-            if weapon["name"].lower() == "storm shield"
-        )
-        self.assertEqual(shield["attacks"], "")
-        self.assertEqual(shield["damage"], "")
+        self.assertFalse(shield_names)
 
         stratagems = [rule for rule in detachments[0]["rules"] if rule["rule_scope"] == "stratagem"]
         self.assertTrue(stratagems)
@@ -233,13 +226,14 @@ class RosterTextTest(unittest.TestCase):
             self.assertTrue(unit["models"], unit["name"])
             self.assertTrue(any(model["toughness"] for model in unit["models"]), unit["name"])
         impulsor = next(unit for unit in auf_units if unit["name"] == "Impulsor")
+        self.assertIn("Shield Dome", impulsor["extra_text"].splitlines())
         dome_names = [
             weapon["name"]
             for model in impulsor["models"]
             for weapon in model["weapons"]
             if "shield dome" in weapon["name"].lower()
         ]
-        self.assertTrue(dome_names)
+        self.assertFalse(dome_names)
         self.assertNotIn("Shield Dome", [ability["name"] for ability in impulsor["abilities"]])
         shared = {
             "state": "active",
@@ -427,6 +421,20 @@ class RosterTextTest(unittest.TestCase):
         self.assertEqual(len(imported_priests), 2)
         self.assertTrue(all(unit["models"][0]["toughness"] for unit in imported_priests))
         self.assertIn("Engine Speaker", [ability["name"] for ability in imported_priests[0]["abilities"]])
+        expected_model_counts = {
+            "Cadian Shock Troops": [10],
+            "Bullgryn Squad": [3, 3],
+            "Krieg Combat Engineers": [5, 5],
+            "Tempestus Aquilons": [10],
+            "Scout Sentinels": [1, 1],
+        }
+        for unit_name, expected_counts in expected_model_counts.items():
+            seen = [
+                sum(model["quantity"] for model in unit["models"])
+                for unit in units
+                if unit["name"] == unit_name
+            ]
+            self.assertEqual(seen, expected_counts, unit_name)
         sword = next(unit for unit in units if unit["name"] == "Stormsword")
         sword_weapons = [weapon["name"] for model in sword["models"] for weapon in model["weapons"]]
         self.assertIn("Titan Killer", [ability["name"] for ability in sword["abilities"]])
@@ -444,17 +452,20 @@ class RosterTextTest(unittest.TestCase):
         imported_engineers = [unit for unit in units if unit["name"] == "Krieg Combat Engineers"]
         self.assertEqual(len(imported_engineers), 2)
         for unit in imported_engineers:
-            mines = [ability for ability in unit["abilities"] if ability["name"] == "Remote Mine"]
-            self.assertEqual(mines, [{"name": "Remote Mine", "description": mine_text}])
+            self.assertNotIn("Remote Mine", [ability["name"] for ability in unit["abilities"]])
+            self.assertIn("Remote Mine: Once per battle, at the start of your Shooting phase", unit["extra_text"])
+            self.assertIn("Designer’s Note: Place a Remote Mine token next to the unit", unit["extra_text"])
             weapon_names = [weapon["name"] for model in unit["models"] for weapon in model["weapons"]]
             self.assertNotIn("Remote Mine", weapon_names)
         command = next(unit for unit in units if unit["name"] == "Cadian Command Squad")
+        self.assertIn("Regimental Standard", command["extra_text"].splitlines())
         command_weapons = [weapon["name"] for model in command["models"] for weapon in model["weapons"]]
-        self.assertIn("Regimental Standard", command_weapons)
+        self.assertNotIn("Regimental Standard", command_weapons)
         self.assertNotIn("Regimental Standard", [ability["name"] for ability in command["abilities"]])
         bullgryn = next(unit for unit in units if unit["name"] == "Bullgryn Squad")
+        self.assertIn("Brute Shield", bullgryn["extra_text"].splitlines())
         bullgryn_weapons = [weapon["name"] for model in bullgryn["models"] for weapon in model["weapons"]]
-        self.assertIn("Brute Shield", bullgryn_weapons)
+        self.assertNotIn("Brute Shield", bullgryn_weapons)
         self.assertNotIn("Brute Shield", [ability["name"] for ability in bullgryn["abilities"]])
 
 

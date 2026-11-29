@@ -70,10 +70,13 @@ check("extractJoinToken from query / path / storage", () => {
 check("createInitialState seeds join token", () => {
     const state = mod.createInitialState("tok-1");
     assert.deepEqual(state.openWeapons, {});
+    assert.deepEqual(state.openExtras, {});
     assert.equal(state.join.token, "tok-1");
     assert.equal(state.join.step, "loading");
     assert.equal(state.screen, "home");
     assert.deepEqual(state.unitState, { host: [], guest: [], undo: {} });
+    assert.equal(state.rosterUnitExtraId, null);
+    assert.equal(state.rosterUnitExtraText, "");
 });
 
 check("filterEligibleRosters by points", () => {
@@ -483,6 +486,9 @@ check("the squad card has no characteristics button", () => {
     assert.match(card, /toggleWeapons\(unit\)/);
     assert.match(card, />\s*Оружие\s*</);
     assert.match(card, /t-if="this\.weaponsOpen\(unit\)"/);
+    assert.match(card, /toggleExtras\(unit\)/);
+    assert.match(card, />\s*Дополнительное\s*</);
+    assert.match(card, /t-if="this\.extrasOpen\(unit\)"/);
     assert.equal(/isOwnUnit\(unit\) and this\.weaponsOpen\(unit\)/.test(card), false);
     assert.match(card, /matchWeaponRows\(unit\)/);
     assert.match(card, /t-call="wh40k_companion\.WeaponLines"/);
@@ -505,14 +511,8 @@ check("roster datasheet colors stay off the match screen", () => {
     const roster = xml.slice(rosterStart, rosterEnd);
     assert.match(roster, /wh40k_companion\.RosterDatasheetModal/);
     assert.equal(roster.includes('t-call="wh40k_companion.DatasheetModal"'), false);
-    assert.match(roster, /toggleWeapons\(unit\)/);
-    assert.match(roster, /weaponsOpen\(unit\)/);
-    assert.match(roster, />\s*Оружие\s*</);
-    assert.match(roster, /rosterWeaponRows\(unit\)/);
-    assert.match(roster, /t-call="wh40k_companion\.WeaponLines"/);
-    const rosterWeapons = roster.indexOf("rosterWeaponRows(unit)");
-    const rosterGate = roster.lastIndexOf("weaponsOpen(unit)", rosterWeapons);
-    assert.ok(rosterGate !== -1 && rosterGate < rosterWeapons);
+    assert.match(roster, /wh40k_companion\.SquadCard/);
+    assert.match(roster, /редактирование владельца/);
 
     const linesStart = xml.indexOf('t-name="wh40k_companion.WeaponLines"');
     const linesEnd = xml.indexOf('t-name="wh40k_companion.RosterDatasheetModal"');

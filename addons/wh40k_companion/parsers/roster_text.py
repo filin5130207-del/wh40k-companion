@@ -642,6 +642,7 @@ def expand_combined_gear(item, datasheet, enhancements) -> list[dict]:
     if item.get("kind") != "gear" or item.get("isModel"):
         return [item]
     name = str(item.get("name") or "").strip()
+    qty, _bare = split_qty(item.get("raw") or name)
     parts = [part.strip() for part in _AND_SPLIT_RE.split(name) if part.strip()]
     if len(parts) != 2:
         return [item]
@@ -650,7 +651,10 @@ def expand_combined_gear(item, datasheet, enhancements) -> list[dict]:
     side_matches = [match_gear(part, datasheet, enhancements) for part in parts]
     if not any(_is_weapon_match(side) for side in side_matches):
         return [item]
-    return [{**item, "name": part, "raw": part} for part in parts]
+    return [
+        {**item, "name": part, "raw": f"{qty}x {part}" if qty > 1 else part}
+        for part in parts
+    ]
 
 
 def match_roster(parsed, index) -> dict:
@@ -868,12 +872,69 @@ def _blank_model(name, quantity, profile) -> dict:
     }
 
 
+def _item_quantity(item) -> int:
+    qty, _bare = split_qty(item.get("raw") or item.get("name") or "")
+    return max(1, qty)
+
+
+def _item_weapon_types(item) -> set[str]:
+    match = item.get("match") or {}
+    status = match.get("status")
+    if status == "weapon" and match.get("weapon"):
+        return {match["weapon"].get("kind") or "ranged"}
+    if status == "modes":
+        return {(weapon.get("kind") or "ranged") for weapon in match.get("weapons") or []}
+    if status == "ability":
+        return set()
+    return {_unmatched_weapon(item.get("name") or item.get("raw")).get("weapon_type") or "ranged"}
+
+
+def _infer_model_quantity(unit, gear, profile) -> int:
+    counted = [_item_quantity(item) for item in gear if not item.get("isModel")]
+    quantity = max(counted, default=1)
+    wounds = str((profile or {}).get("w") or "").strip().rstrip("+")
+    if wounds != "1":
+        return quantity
+
+    generic_melee = 0
+    named_melee = 0
+    ranged_total = 0
+    pistol_total = 0
+    support_ranged_total = 0
+    for item in gear:
+        if item.get("isModel"):
+            continue
+        qty = _item_quantity(item)
+        name = item.get("name") or item.get("raw") or ""
+        folded = norm(name)
+        kinds = _item_weapon_types(item)
+        if "melee" in kinds:
+            if folded == "close combat weapon":
+                generic_melee += qty
+            else:
+                named_melee += qty
+        if "ranged" in kinds:
+            ranged_total += qty
+            if "pistol" in folded:
+                pistol_total += qty
+            elif "sentry" in folded or "servo" in folded:
+                support_ranged_total += qty
+
+    quantity = max(quantity, generic_melee + named_melee, ranged_total)
+    if generic_melee >= 5 and generic_melee % 5 == 0 and quantity > generic_melee:
+        excess = quantity - generic_melee
+        if excess <= pistol_total + support_ranged_total:
+            quantity = generic_melee
+    return max(1, quantity)
+
+
 def models_from_unit(unit) -> list[dict]:
     profiles = unit.get("profiles") or []
     gear = [
         item
         for item in unit.get("items") or []
         if item.get("kind") not in ("annotation", "enhancement")
+        and (item.get("match") or {}).get("status") != "unmatched"
     ]
     models = []
     current = None
@@ -901,7 +962,8 @@ def models_from_unit(unit) -> list[dict]:
         profile = match_profile(label, profiles) or (profiles[0] if len(profiles) == 1 else None)
         if profile is None and profiles:
             profile = profiles[0]
-        current = _blank_model(label, 1, profile)
+        quantity = _infer_model_quantity(unit, loose or gear, profile)
+        current = _blank_model(label, quantity, profile)
         for item in loose or gear:
             if not item.get("isModel"):
                 _add_gear(current, item)
@@ -914,6 +976,7 @@ def models_from_unit(unit) -> list[dict]:
 
 def _unit_dict(unit) -> dict:
     abilities = []
+    extras = []
     for item in unit.get("items") or []:
         if item.get("kind") == "annotation":
             abilities.append({"name": item.get("label") or item.get("raw") or "Note", "description": ""})
@@ -923,12 +986,11 @@ def _unit_dict(unit) -> dict:
             abilities.append({"name": enh or item.get("name") or "Enhancement", "description": ""})
         elif (item.get("match") or {}).get("status") == "ability":
             match = item.get("match") or {}
-            abilities.append(
-                {
-                    "name": match.get("name") or item.get("name") or "Ability",
-                    "description": readable(match.get("text") or ""),
-                }
-            )
+            name = readable(match.get("name") or item.get("name") or "Ability")
+            text = readable(match.get("text") or "")
+            extras.append(f"{name}: {text}" if text else name)
+        elif (item.get("match") or {}).get("status") == "unmatched":
+            extras.append(readable(item.get("name") or item.get("raw") or ""))
     models = models_from_unit(unit)
     total = sum(model.get("quantity") or 1 for model in models)
     return {
@@ -937,6 +999,7 @@ def _unit_dict(unit) -> dict:
         "points": unit.get("points") or 0,
         "keywords": "",
         "abilities": abilities,
+        "extra_text": "\n".join(line for line in extras if line),
         "models": models,
         "_model_total": total,
     }

@@ -197,7 +197,7 @@
             <div class="wh40k-pane-heading">
                 <h2 style="margin:0;" t-out="this.state.rosterDetail.name"/>
                 <span class="wh40k-muted"
-                      t-out="this.state.rosterDetail.points_used + ' / ' + this.state.rosterDetail.points_limit + ' pts · только просмотр'"/>
+                      t-out="this.state.rosterDetail.points_used + ' / ' + this.state.rosterDetail.points_limit + ' pts · ' + (this.state.rosterDetail.is_owner ? 'редактирование владельца' : 'только просмотр')"/>
             </div>
             <button type="button" class="wh40k-btn" t-on-click="this.closeRosterDetail">Назад</button>
         </div>
@@ -438,6 +438,13 @@
             </button>
             <button t-if="this.isRosterDetailUnit(unit)"
                     type="button" class="wh40k-btn"
+                    t-att-class="{'active': this.extrasOpen(unit)}"
+                    t-att-aria-expanded="this.extrasOpen(unit) ? 'true' : 'false'"
+                    t-on-click.stop="() => this.toggleExtras(unit)">
+                Дополнительное
+            </button>
+            <button t-if="this.canEditRosterUnit(unit)"
+                    type="button" class="wh40k-btn"
                     t-on-click.stop="() => this.startRosterUnitRename(unit)"
                     t-att-disabled="this.state.busy">Переименовать</button>
         </div>
@@ -446,6 +453,38 @@
                 <t t-set="weaponRows" t-value="this.isRosterDetailUnit(unit) ? this.rosterWeaponRows(unit) : this.matchWeaponRows(unit)"/>
                 <t t-call="wh40k_companion.WeaponLines"/>
                 <p t-if="!(this.isRosterDetailUnit(unit) ? this.rosterWeaponRows(unit).length : this.matchWeaponRows(unit).length)" class="wh40k-muted">Нет оружия.</p>
+            </div>
+        </t>
+        <t t-if="this.extrasOpen(unit)">
+            <div class="wh40k-char-panel" t-on-click.stop="">
+                <t t-if="this.canEditRosterUnit(unit) and this.unitExtraOpen(unit)">
+                    <textarea class="wh40k-input wh40k-paste"
+                              rows="4"
+                              placeholder="По одной строке на запись"
+                              t-att-value="this.state.rosterUnitExtraText"
+                              t-on-input="this.onRosterUnitExtraInput"
+                              t-on-keydown="this.onRosterUnitExtraKey"
+                              t-att-disabled="this.state.busy"/>
+                    <div class="wh40k-row" style="margin-top: 0.5rem;">
+                        <button type="button" class="wh40k-btn wh40k-btn-primary"
+                                t-on-click.stop="() => this.saveRosterUnitExtraText(unit.id)"
+                                t-att-disabled="this.state.busy">Сохранить</button>
+                        <button type="button" class="wh40k-btn"
+                                t-on-click.stop="this.cancelRosterUnitExtraEdit"
+                                t-att-disabled="this.state.busy">Отмена</button>
+                    </div>
+                </t>
+                <t t-else="">
+                    <t t-foreach="this.unitExtraLines(unit)" t-as="extraLine" t-key="extraLine_index">
+                        <div class="wh40k-muted wh40k-unit-chars" t-out="extraLine"/>
+                    </t>
+                    <p t-if="!this.unitExtraLines(unit).length" class="wh40k-muted">Нет дополнительного текста.</p>
+                    <div t-if="this.canEditRosterUnit(unit)" class="wh40k-row" style="margin-top: 0.5rem;">
+                        <button type="button" class="wh40k-btn"
+                                t-on-click.stop="() => this.startRosterUnitExtraEdit(unit)"
+                                t-att-disabled="this.state.busy">Изменить</button>
+                    </div>
+                </t>
             </div>
         </t>
         <t t-if="this.charsOpen(unit)">
@@ -472,7 +511,7 @@
                             <p t-if="!this.modelCharacteristicLine(unit, row)" class="wh40k-muted">Нет характеристик.</p>
                         </t>
                         <div class="wh40k-unit-actions" t-on-click.stop="">
-                            <t t-if="this.isRosterDetailUnit(unit)">
+                            <t t-if="this.canEditRosterUnit(unit)">
                                 <t t-if="this.modelRenameOpen(unit, row)">
                                     <input class="wh40k-input"
                                            type="text"

@@ -512,17 +512,25 @@
     return match && (match.status === "weapon" || match.status === "modes");
   }
 
+  function splitQty(raw) {
+    const text = String(raw || "").trim();
+    const match = text.match(/^(\d+)\s*[x×]\s+(.+)$/i);
+    if (!match) return [1, text];
+    return [parseInt(match[1], 10), match[2].trim()];
+  }
+
   // A gear bullet that names two weapons becomes two lines. A profile whose
   // own name contains "and" stays one line. A shield-only line has no "and".
   function expandCombinedGear(item, datasheet, enhancements) {
     if (item.kind !== "gear" || item.isModel) return [item];
     const name = String(item.name || "").trim();
+    const [qty] = splitQty(item.raw || name);
     const parts = name.split(/\s+and\s+/i).map((part) => part.trim()).filter(Boolean);
     if (parts.length !== 2) return [item];
     if (isWeaponMatch(matchGear(name, datasheet, enhancements))) return [item];
     const sides = parts.map((part) => matchGear(part, datasheet, enhancements));
     if (!sides.some((side) => isWeaponMatch(side))) return [item];
-    return parts.map((part) => ({ ...item, name: part, raw: part }));
+    return parts.map((part) => ({ ...item, name: part, raw: qty > 1 ? `${qty}x ${part}` : part }));
   }
 
   function matchRoster(parsed, index) {

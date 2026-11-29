@@ -22,6 +22,7 @@ class Wh40kUnit(models.Model):
     model_ids = fields.One2many("wh40k.model", "unit_id", string="Models")
     ability_ids = fields.One2many("wh40k.ability", "unit_id", string="Abilities")
     model_name_overrides = fields.Text(default="{}", string="Model Name Overrides")
+    extra_text = fields.Text(string="Additional Text")
     # Imported defaults; live match tracking lives on wh40k.match.unit.line.
     current_models = fields.Integer(string="Models Remaining")
     current_wounds = fields.Integer(string="Wounds Remaining")
@@ -152,6 +153,7 @@ class Wh40kUnit(models.Model):
             "models": models_payload,
             "profiles": models_payload,
             "model_rows": self._model_row_seed(),
+            "extra_text": self.extra_text or "",
         }
 
     def rename_for_owner(self, partner, name):
@@ -176,4 +178,12 @@ class Wh40kUnit(models.Model):
         overrides = self._model_name_override_map()
         overrides[row_key] = cleaned
         self.write({"model_name_overrides": json.dumps(overrides, ensure_ascii=True, sort_keys=True)})
+        return self.to_roster_detail_dict()
+
+    def update_extra_text_for_owner(self, partner, text):
+        self.ensure_one()
+        self._require_owner(partner)
+        lines = [line.strip() for line in str(text or "").replace("\r\n", "\n").split("\n")]
+        cleaned = "\n".join(line for line in lines if line)
+        self.write({"extra_text": cleaned or False})
         return self.to_roster_detail_dict()

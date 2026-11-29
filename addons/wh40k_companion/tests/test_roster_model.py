@@ -112,6 +112,23 @@ class TestWh40kRosterModel(Wh40kPlayerMixin, TransactionCase):
         with self.assertRaises(AccessError):
             unit.rename_model_row_for_owner(self.user_b.partner_id, first_key, "Stolen Model")
 
+    def test_owner_can_save_unit_extra_text(self):
+        roster = self._make_tiny_roster(self.user_a, name="Extra Notes")
+        unit = roster.force_ids.detachment_ids.unit_ids[:1]
+        saved = unit.with_user(self.user_a).update_extra_text_for_owner(
+            self.user_a.partner_id,
+            "  Regimental Standard  \n\n Brute Shield \r\n",
+        )
+        self.assertEqual(saved["extra_text"], "Regimental Standard\nBrute Shield")
+        self.assertEqual(unit.extra_text, "Regimental Standard\nBrute Shield")
+        cleared = unit.with_user(self.user_a).update_extra_text_for_owner(
+            self.user_a.partner_id, " \n "
+        )
+        self.assertEqual(cleared["extra_text"], "")
+        self.assertFalse(unit.extra_text)
+        with self.assertRaises(AccessError):
+            unit.update_extra_text_for_owner(self.user_b.partner_id, "Stolen")
+
     def test_cannot_delete_roster_used_in_match(self):
         host_roster = self._make_tiny_roster(self.user_a, name="Locked Host")
         guest_roster = self._make_tiny_roster(self.user_b, name="Locked Guest")

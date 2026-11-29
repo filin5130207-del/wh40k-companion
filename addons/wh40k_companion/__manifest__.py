@@ -1,6 +1,6 @@
 {
     "name": "WH40k Battle Companion",
-    "version": "20.0.1.32.0",
+    "version": "20.0.1.33.0",
     "category": "Games",
     "summary": "Warhammer 40,000 roster import, matchmaking via QR, and in-game tracking",
     "description": """
@@ -11,6 +11,8 @@ create matches with QR join codes, and track wounds during games.
 
 Battle App is a standalone PWA at /wh40k/app with JSON API under /wh40k/api/.
 
+20.0.1.33.0 highlights:
+- Imported roster lines that do not resolve to weapons, characteristics, or rules now live on each unit as editable «Дополнительное» text on the Rosters tab. They no longer show up there as blank weapon rows.
 20.0.1.32.0 highlights:
 - The Rosters tab uses the same squad-card interactions as the match UI: tap the unit for characteristics, use Модели for per-miniature rows, and Оружие for chosen weapons.
 - Roster owners can rename a unit and each concrete model row from the Rosters tab. Those overrides persist on the roster and seed future match model rows for that owner.
