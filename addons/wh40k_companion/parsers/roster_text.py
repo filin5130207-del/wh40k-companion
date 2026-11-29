@@ -564,6 +564,25 @@ def match_unit(name, pool, index):
     return hits[0] if len(hits) == 1 else None
 
 
+def _remote_mine_ability(unit, name) -> dict | None:
+    """Gear that is the datasheet Remote Mine ability.
+
+    The catalogue keeps that wargear ability's text. A shield or another
+    unmatched line, such as a regimental standard, is not this ability.
+    """
+    if not unit or norm(name) != "remote mine":
+        return None
+    for ability in unit.get("wargearAbilities") or []:
+        if norm(ability.get("name")) != "remote mine":
+            continue
+        return {
+            "status": "ability",
+            "name": ability.get("name") or "Remote Mine",
+            "text": ability.get("text") or "",
+        }
+    return None
+
+
 def match_gear(name, unit, enhancements) -> dict:
     key = weapon_key(name)
     if unit:
@@ -572,6 +591,9 @@ def match_gear(name, unit, enhancements) -> dict:
             return {"status": "weapon", "weapon": hits[0]}
         if len(hits) > 1:
             return {"status": "modes", "weapons": hits}
+        mine = _remote_mine_ability(unit, name)
+        if mine:
+            return mine
         for ability_name in unit.get("abilityNames") or []:
             if norm(ability_name) == norm(name):
                 return {"status": "ability", "name": ability_name}
@@ -824,7 +846,7 @@ def _add_gear(model, item):
             model["weapons"].append(_weapon_row(weapon))
         return
     if status == "ability":
-        model["abilities"].append({"name": match.get("name") or item.get("name") or "Ability", "description": ""})
+        # Unit ability, collected in _unit_dict. Not a weapon row.
         return
     model["weapons"].append(_unmatched_weapon(item.get("name") or item.get("raw")))
 
@@ -899,6 +921,14 @@ def _unit_dict(unit) -> dict:
             match = item.get("match") or {}
             enh = (match.get("enhancement") or {}).get("name") if match.get("status") == "enhancement" else None
             abilities.append({"name": enh or item.get("name") or "Enhancement", "description": ""})
+        elif (item.get("match") or {}).get("status") == "ability":
+            match = item.get("match") or {}
+            abilities.append(
+                {
+                    "name": match.get("name") or item.get("name") or "Ability",
+                    "description": readable(match.get("text") or ""),
+                }
+            )
     models = models_from_unit(unit)
     total = sum(model.get("quantity") or 1 for model in models)
     return {
