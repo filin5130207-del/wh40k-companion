@@ -421,6 +421,20 @@ class RosterTextTest(unittest.TestCase):
         self.assertEqual(len(imported_priests), 2)
         self.assertTrue(all(unit["models"][0]["toughness"] for unit in imported_priests))
         self.assertIn("Engine Speaker", [ability["name"] for ability in imported_priests[0]["abilities"]])
+        expected_model_counts = {
+            "Cadian Shock Troops": [10],
+            "Bullgryn Squad": [3, 3],
+            "Krieg Combat Engineers": [5, 5],
+            "Tempestus Aquilons": [10],
+            "Scout Sentinels": [1, 1],
+        }
+        for unit_name, expected_counts in expected_model_counts.items():
+            seen = [
+                sum(model["quantity"] for model in unit["models"])
+                for unit in units
+                if unit["name"] == unit_name
+            ]
+            self.assertEqual(seen, expected_counts, unit_name)
         sword = next(unit for unit in units if unit["name"] == "Stormsword")
         sword_weapons = [weapon["name"] for model in sword["models"] for weapon in model["weapons"]]
         self.assertIn("Titan Killer", [ability["name"] for ability in sword["abilities"]])
@@ -438,8 +452,9 @@ class RosterTextTest(unittest.TestCase):
         imported_engineers = [unit for unit in units if unit["name"] == "Krieg Combat Engineers"]
         self.assertEqual(len(imported_engineers), 2)
         for unit in imported_engineers:
-            mines = [ability for ability in unit["abilities"] if ability["name"] == "Remote Mine"]
-            self.assertEqual(mines, [{"name": "Remote Mine", "description": mine_text}])
+            self.assertNotIn("Remote Mine", [ability["name"] for ability in unit["abilities"]])
+            self.assertIn("Remote Mine: Once per battle, at the start of your Shooting phase", unit["extra_text"])
+            self.assertIn("Designer’s Note: Place a Remote Mine token next to the unit", unit["extra_text"])
             weapon_names = [weapon["name"] for model in unit["models"] for weapon in model["weapons"]]
             self.assertNotIn("Remote Mine", weapon_names)
         command = next(unit for unit in units if unit["name"] == "Cadian Command Squad")
