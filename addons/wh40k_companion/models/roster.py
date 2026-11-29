@@ -211,61 +211,7 @@ class Wh40kRoster(models.Model):
         for force in roster.force_ids:
             for det in force.detachment_ids:
                 for unit in det.unit_ids:
-                    models_payload = []
-                    for model in unit.model_ids:
-                        models_payload.append(
-                            {
-                                "id": model.id,
-                                "name": model.name,
-                                "quantity": model.quantity,
-                                "M": model.movement,
-                                "T": model.toughness,
-                                "Sv": model.save,
-                                "W": model.wounds,
-                                "LD": model.leadership,
-                                "OC": model.objective_control,
-                                "InSv": model.invuln_save,
-                                "Base": model.base,
-                                "weapons": [
-                                    {
-                                        "name": w.name,
-                                        "weapon_type": w.weapon_type,
-                                        "range": w.range,
-                                        "A": w.attacks,
-                                        "skill": w.skill,
-                                        "S": w.strength,
-                                        "AP": w.ap,
-                                        "D": w.damage,
-                                        "keywords": w.keywords,
-                                    }
-                                    for w in model.weapon_ids
-                                ],
-                                "abilities": [
-                                    {
-                                        "name": a.name,
-                                        "description": a.description or "",
-                                    }
-                                    for a in model.ability_ids
-                                ],
-                            }
-                        )
-                    units.append(
-                        {
-                            "id": unit.id,
-                            "name": unit.name,
-                            "points": unit.points,
-                            "keywords": unit.keywords,
-                            "quantity": unit.quantity,
-                            "abilities": [
-                                {
-                                    "name": a.name,
-                                    "description": a.description or "",
-                                }
-                                for a in unit.ability_ids
-                            ],
-                            "models": models_payload,
-                        }
-                    )
+                    units.append(unit.to_roster_detail_dict())
         return {
             "id": roster.id,
             "name": roster.name,

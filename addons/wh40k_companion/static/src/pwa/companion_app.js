@@ -281,7 +281,7 @@ export class Wh40kCompanionApp extends Component {
     }
 
     squadKey(unit) {
-        return String((unit && (unit.line_id || unit.unit_id)) || "");
+        return String((unit && (unit.line_id || unit.unit_id || unit.id)) || "");
     }
 
     charsOpen(unit) {
@@ -351,7 +351,10 @@ export class Wh40kCompanionApp extends Component {
         if (unit && Array.isArray(unit.model_rows) && unit.model_rows.length) {
             return unit.model_rows;
         }
-        return buildModelRows(unit && unit.profiles, unit && unit.name);
+        return buildModelRows(
+            (unit && unit.profiles) || this.rosterProfiles(unit),
+            unit && unit.name
+        );
     }
 
     modelStatusLabel(row) {
@@ -372,7 +375,16 @@ export class Wh40kCompanionApp extends Component {
     }
 
     rosterProfiles(unit) {
-        if (!unit || unit.unit_id == null) {
+        if (!unit) {
+            return [];
+        }
+        if (Array.isArray(unit.profiles) && unit.profiles.length) {
+            return unit.profiles;
+        }
+        if (Array.isArray(unit.models) && unit.models.length) {
+            return unit.models;
+        }
+        if (unit.unit_id == null) {
             return [];
         }
         const detail = this.findUnitDetail(unit);
@@ -425,6 +437,149 @@ export class Wh40kCompanionApp extends Component {
 
     rosterWeaponRows(unit) {
         return weaponRowsFromModels(unit && unit.models);
+    }
+
+    isRosterDetailUnit(unit) {
+        return !!(unit && unit.id != null && Array.isArray(unit.models));
+    }
+
+    unitRenameOpen(unit) {
+        return !!unit && Number(this.state.rosterUnitRenameId) === Number(unit.id);
+    }
+
+    modelRenameOpen(unit, row) {
+        return (
+            !!unit &&
+            !!row &&
+            Number(this.state.rosterModelRenameUnitId) === Number(unit.id) &&
+            this.state.rosterModelRenameKey === String(row.key || "")
+        );
+    }
+
+    cancelRosterUnitRename() {
+        this.state.rosterUnitRenameId = null;
+        this.state.rosterUnitRenameName = "";
+    }
+
+    startRosterUnitRename(unit) {
+        if (!this.isRosterDetailUnit(unit)) {
+            return;
+        }
+        this.state.error = "";
+        this.state.rosterUnitRenameId = unit.id;
+        this.state.rosterUnitRenameName = unit.name || "";
+        this.cancelRosterModelRename();
+    }
+
+    onRosterUnitRenameInput(ev) {
+        this.state.rosterUnitRenameName = ev.target.value;
+    }
+
+    onRosterUnitRenameKey(ev) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            this.saveRosterUnitRename(this.state.rosterUnitRenameId);
+        } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            this.cancelRosterUnitRename();
+        }
+    }
+
+    cancelRosterModelRename() {
+        this.state.rosterModelRenameUnitId = null;
+        this.state.rosterModelRenameKey = "";
+        this.state.rosterModelRenameName = "";
+    }
+
+    startRosterModelRename(unit, row) {
+        if (!this.isRosterDetailUnit(unit) || !row) {
+            return;
+        }
+        this.state.error = "";
+        this.state.rosterModelRenameUnitId = unit.id;
+        this.state.rosterModelRenameKey = String(row.key || "");
+        this.state.rosterModelRenameName = row.name || "";
+        this.cancelRosterUnitRename();
+    }
+
+    onRosterModelRenameInput(ev) {
+        this.state.rosterModelRenameName = ev.target.value;
+    }
+
+    onRosterModelRenameKey(ev) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            this.saveRosterModelRename(
+                this.state.rosterModelRenameUnitId,
+                this.state.rosterModelRenameKey
+            );
+        } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            this.cancelRosterModelRename();
+        }
+    }
+
+    _applyRosterDetailUnit(updatedUnit) {
+        if (!updatedUnit || !this.state.rosterDetail || !Array.isArray(this.state.rosterDetail.units)) {
+            return;
+        }
+        const nextUnits = this.state.rosterDetail.units.map((unit) =>
+            Number(unit.id) === Number(updatedUnit.id) ? updatedUnit : unit
+        );
+        this.state.rosterDetail = {
+            ...this.state.rosterDetail,
+            units: nextUnits,
+        };
+        const rosterId = this.state.rosterDetail.id;
+        if (this._rosterCache && this._rosterCache[rosterId]) {
+            this._rosterCache[rosterId] = {
+                ...this._rosterCache[rosterId],
+                units: nextUnits,
+            };
+        }
+    }
+
+    async saveRosterUnitRename(unitId) {
+        const name = cleanRosterName(this.state.rosterUnitRenameName);
+        if (unitId == null) {
+            return;
+        }
+        if (!name) {
+            this.setError("Введите название юнита.");
+            return;
+        }
+        try {
+            this.state.busy = true;
+            const data = await this.rpc(`${API}/roster/unit/${unitId}/rename`, { name });
+            this._applyRosterDetailUnit(data.unit);
+            this.cancelRosterUnitRename();
+            this.state.busy = false;
+        } catch (e) {
+            this.setError(e.message || "Не удалось переименовать юнит.");
+        }
+    }
+
+    async saveRosterModelRename(unitId, rowKey) {
+        const name = cleanRosterName(this.state.rosterModelRenameName);
+        if (unitId == null || !rowKey) {
+            return;
+        }
+        if (!name) {
+            this.setError("Введите название модели.");
+            return;
+        }
+        try {
+            this.state.busy = true;
+            const data = await this.rpc(`${API}/roster/unit/${unitId}/model_rename`, {
+                row_key: rowKey,
+                name,
+            });
+            this._applyRosterDetailUnit(data.unit);
+            this.cancelRosterModelRename();
+            this.state.busy = false;
+        } catch (e) {
+            this.setError(e.message || "Не удалось переименовать модель.");
+        }
     }
 
     weaponRowsForModel(model) {
@@ -501,6 +656,8 @@ export class Wh40kCompanionApp extends Component {
             this.state.busy = true;
             this.state.datasheet = null;
             this.state.rosterDetailPaneMode = "units";
+            this.cancelRosterUnitRename();
+            this.cancelRosterModelRename();
             const data = await this.rpc(`${API}/roster/${rosterId}/detail`);
             const roster = data.roster || null;
             this.state.rosterDetail = roster;
@@ -518,6 +675,8 @@ export class Wh40kCompanionApp extends Component {
     closeRosterDetail() {
         this.state.datasheet = null;
         this.state.rosterDetailPaneMode = "units";
+        this.cancelRosterUnitRename();
+        this.cancelRosterModelRename();
         this.setScreen("rosters");
     }
 

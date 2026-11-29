@@ -285,6 +285,46 @@ class TestWh40kHttpApi(HttpCase):
         )
         self.assertFalse(gone.get("ok"))
 
+    def test_unit_and_model_rename_are_owner_only(self):
+        unit = self.roster_b.force_ids.detachment_ids.unit_ids[:1]
+        unit_id = unit.id
+        row_key = unit._model_row_seed()[0]["key"]
+
+        self.authenticate(self.user_a.login, self.password)
+        denied_unit = self._jsonrpc(
+            f"/wh40k/api/roster/unit/{unit_id}/rename",
+            {"name": "Stolen Unit"},
+        )
+        self.assertFalse(denied_unit.get("ok"))
+        denied_model = self._jsonrpc(
+            f"/wh40k/api/roster/unit/{unit_id}/model_rename",
+            {"row_key": row_key, "name": "Stolen Model"},
+        )
+        self.assertFalse(denied_model.get("ok"))
+
+        self.authenticate(self.user_b.login, self.password)
+        owned = self._jsonrpc(
+            f"/wh40k/api/roster/{self.roster_b.id}/detail",
+            {},
+        )
+        owned_unit_id = owned["roster"]["units"][0]["id"]
+        owned_row_key = owned["roster"]["units"][0]["model_rows"][0]["key"]
+
+        renamed_unit = self._jsonrpc(
+            f"/wh40k/api/roster/unit/{owned_unit_id}/rename",
+            {"name": "  Http Renamed Unit  "},
+        )
+        self.assertTrue(renamed_unit.get("ok"), renamed_unit)
+        self.assertEqual(renamed_unit["unit"]["name"], "Http Renamed Unit")
+
+        renamed_model = self._jsonrpc(
+            f"/wh40k/api/roster/unit/{owned_unit_id}/model_rename",
+            {"row_key": owned_row_key, "name": "  Http Named Model  "},
+        )
+        self.assertTrue(renamed_model.get("ok"), renamed_model)
+        rows = {row["key"]: row["name"] for row in renamed_model["unit"]["model_rows"]}
+        self.assertEqual(rows[owned_row_key], "Http Named Model")
+
     def test_match_cancel_and_stranger_state_denied(self):
         self.authenticate(self.user_a.login, self.password)
         created = self._jsonrpc(
