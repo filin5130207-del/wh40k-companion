@@ -118,6 +118,7 @@ class TestWh40kHttpApi(HttpCase):
         )
         self.assertTrue(ok.get("ok"))
         self.assertEqual(ok["roster"]["id"], self.roster_a.id)
+        self.assertTrue(ok["roster"]["is_owner"])
 
     def test_match_create_publish_join_flow_http(self):
         self.authenticate(self.user_a.login, self.password)
@@ -324,6 +325,20 @@ class TestWh40kHttpApi(HttpCase):
         self.assertTrue(renamed_model.get("ok"), renamed_model)
         rows = {row["key"]: row["name"] for row in renamed_model["unit"]["model_rows"]}
         self.assertEqual(rows[owned_row_key], "Http Named Model")
+
+        extra = self._jsonrpc(
+            f"/wh40k/api/roster/unit/{owned_unit_id}/extra_text",
+            {"text": "  Regimental Standard  \n\n Brute Shield "},
+        )
+        self.assertTrue(extra.get("ok"), extra)
+        self.assertEqual(extra["unit"]["extra_text"], "Regimental Standard\nBrute Shield")
+
+        self.authenticate(self.user_a.login, self.password)
+        denied_extra = self._jsonrpc(
+            f"/wh40k/api/roster/unit/{owned_unit_id}/extra_text",
+            {"text": "Stolen"},
+        )
+        self.assertFalse(denied_extra.get("ok"))
 
     def test_match_cancel_and_stranger_state_denied(self):
         self.authenticate(self.user_a.login, self.password)

@@ -456,6 +456,40 @@ export class Wh40kCompanionApp extends Component {
         );
     }
 
+    canEditRosterUnit(unit) {
+        return !!(
+            this.isRosterDetailUnit(unit) &&
+            this.state.rosterDetail &&
+            this.state.rosterDetail.is_owner
+        );
+    }
+
+    extrasOpen(unit) {
+        const key = this.weaponKey(unit);
+        return !!key && !!(this.state.openExtras && this.state.openExtras[key]);
+    }
+
+    toggleExtras(unit) {
+        const key = this.weaponKey(unit);
+        if (!key || !this.isRosterDetailUnit(unit)) {
+            return;
+        }
+        const openExtras = { ...(this.state.openExtras || {}) };
+        openExtras[key] = !openExtras[key];
+        this.state.openExtras = openExtras;
+    }
+
+    unitExtraLines(unit) {
+        return String((unit && unit.extra_text) || "")
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean);
+    }
+
+    unitExtraOpen(unit) {
+        return !!unit && Number(this.state.rosterUnitExtraId) === Number(unit.id);
+    }
+
     cancelRosterUnitRename() {
         this.state.rosterUnitRenameId = null;
         this.state.rosterUnitRenameName = "";
@@ -491,6 +525,11 @@ export class Wh40kCompanionApp extends Component {
         this.state.rosterModelRenameName = "";
     }
 
+    cancelRosterUnitExtraEdit() {
+        this.state.rosterUnitExtraId = null;
+        this.state.rosterUnitExtraText = "";
+    }
+
     startRosterModelRename(unit, row) {
         if (!this.isRosterDetailUnit(unit) || !row) {
             return;
@@ -502,8 +541,23 @@ export class Wh40kCompanionApp extends Component {
         this.cancelRosterUnitRename();
     }
 
+    startRosterUnitExtraEdit(unit) {
+        if (!this.canEditRosterUnit(unit)) {
+            return;
+        }
+        this.state.error = "";
+        this.state.rosterUnitExtraId = unit.id;
+        this.state.rosterUnitExtraText = unit.extra_text || "";
+        this.cancelRosterUnitRename();
+        this.cancelRosterModelRename();
+    }
+
     onRosterModelRenameInput(ev) {
         this.state.rosterModelRenameName = ev.target.value;
+    }
+
+    onRosterUnitExtraInput(ev) {
+        this.state.rosterUnitExtraText = ev.target.value;
     }
 
     onRosterModelRenameKey(ev) {
@@ -516,6 +570,16 @@ export class Wh40kCompanionApp extends Component {
         } else if (ev.key === "Escape") {
             ev.preventDefault();
             this.cancelRosterModelRename();
+        }
+    }
+
+    onRosterUnitExtraKey(ev) {
+        if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+            ev.preventDefault();
+            this.saveRosterUnitExtraText(this.state.rosterUnitExtraId);
+        } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            this.cancelRosterUnitExtraEdit();
         }
     }
 
@@ -579,6 +643,23 @@ export class Wh40kCompanionApp extends Component {
             this.state.busy = false;
         } catch (e) {
             this.setError(e.message || "Не удалось переименовать модель.");
+        }
+    }
+
+    async saveRosterUnitExtraText(unitId) {
+        if (unitId == null) {
+            return;
+        }
+        try {
+            this.state.busy = true;
+            const data = await this.rpc(`${API}/roster/unit/${unitId}/extra_text`, {
+                text: this.state.rosterUnitExtraText,
+            });
+            this._applyRosterDetailUnit(data.unit);
+            this.cancelRosterUnitExtraEdit();
+            this.state.busy = false;
+        } catch (e) {
+            this.setError(e.message || "Не удалось сохранить дополнительный текст.");
         }
     }
 
@@ -658,6 +739,7 @@ export class Wh40kCompanionApp extends Component {
             this.state.rosterDetailPaneMode = "units";
             this.cancelRosterUnitRename();
             this.cancelRosterModelRename();
+            this.cancelRosterUnitExtraEdit();
             const data = await this.rpc(`${API}/roster/${rosterId}/detail`);
             const roster = data.roster || null;
             this.state.rosterDetail = roster;
@@ -677,6 +759,7 @@ export class Wh40kCompanionApp extends Component {
         this.state.rosterDetailPaneMode = "units";
         this.cancelRosterUnitRename();
         this.cancelRosterModelRename();
+        this.cancelRosterUnitExtraEdit();
         this.setScreen("rosters");
     }
 

@@ -518,6 +518,13 @@ class Wh40kCompanionController(http.Controller):
             raise UserError("Unit not found.")
         return self._ok(unit=unit.rename_model_row_for_owner(partner, row_key, name))
 
+    def _api_roster_unit_extra_text(self, unit_id, text=None, **kwargs):
+        partner = self._partner()
+        unit = request.env["wh40k.unit"].browse(int(unit_id))
+        if not unit.exists():
+            raise UserError("Unit not found.")
+        return self._ok(unit=unit.update_extra_text_for_owner(partner, text))
+
     def _api_roster_delete(self, roster_id, **kwargs):
         partner = self._partner()
         roster = request.env["wh40k.roster"].browse(int(roster_id))
@@ -689,6 +696,15 @@ class Wh40kCompanionController(http.Controller):
         )
 
     @http.route(
+        "/wh40k/api/roster/unit/<int:unit_id>/extra_text",
+        type="jsonrpc",
+        auth="user",
+        methods=["POST"],
+    )
+    def api_roster_unit_extra_text(self, unit_id, text=None, **kwargs):
+        return self._wrap(self._api_roster_unit_extra_text, unit_id, text=text, **kwargs)
+
+    @http.route(
         "/wh40k/api/roster/<int:roster_id>/delete",
         type="jsonrpc",
         auth="user",
@@ -820,6 +836,15 @@ class Wh40kCompanionController(http.Controller):
         return self.api_roster_model_rename(
             unit_id, row_key=row_key, name=name, **kwargs
         )
+
+    @http.route(
+        "/wh40k/roster/unit/<int:unit_id>/extra_text",
+        type="jsonrpc",
+        auth="user",
+        methods=["POST"],
+    )
+    def roster_unit_extra_text(self, unit_id, text=None, **kwargs):
+        return self.api_roster_unit_extra_text(unit_id, text=text, **kwargs)
 
     # ------------------------------------------------------------------- misc
     @http.route(

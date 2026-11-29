@@ -874,6 +874,7 @@ def models_from_unit(unit) -> list[dict]:
         item
         for item in unit.get("items") or []
         if item.get("kind") not in ("annotation", "enhancement")
+        and (item.get("match") or {}).get("status") != "unmatched"
     ]
     models = []
     current = None
@@ -914,6 +915,7 @@ def models_from_unit(unit) -> list[dict]:
 
 def _unit_dict(unit) -> dict:
     abilities = []
+    extras = []
     for item in unit.get("items") or []:
         if item.get("kind") == "annotation":
             abilities.append({"name": item.get("label") or item.get("raw") or "Note", "description": ""})
@@ -929,6 +931,8 @@ def _unit_dict(unit) -> dict:
                     "description": readable(match.get("text") or ""),
                 }
             )
+        elif (item.get("match") or {}).get("status") == "unmatched":
+            extras.append(readable(item.get("name") or item.get("raw") or ""))
     models = models_from_unit(unit)
     total = sum(model.get("quantity") or 1 for model in models)
     return {
@@ -937,6 +941,7 @@ def _unit_dict(unit) -> dict:
         "points": unit.get("points") or 0,
         "keywords": "",
         "abilities": abilities,
+        "extra_text": "\n".join(line for line in extras if line),
         "models": models,
         "_model_total": total,
     }

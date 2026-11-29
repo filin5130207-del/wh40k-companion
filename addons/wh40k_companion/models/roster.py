@@ -217,6 +217,7 @@ class Wh40kRoster(models.Model):
             "name": roster.name,
             "points_used": roster.points_used,
             "points_limit": roster.points_limit,
+            "is_owner": bool(roster.partner_id.id == partner.id),
             "units": units,
             "rules": rules,
         }
@@ -340,6 +341,7 @@ class Wh40kRoster(models.Model):
                                 or 1,
                                 "model_ids": model_cmds,
                                 "ability_ids": unit_ability_cmds,
+                                "extra_text": unit.get("extra_text") or False,
                             },
                         )
                     )

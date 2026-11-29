@@ -871,6 +871,8 @@ export function createInitialState(initialJoinToken = "") {
         rosterModelRenameUnitId: null,
         rosterModelRenameKey: "",
         rosterModelRenameName: "",
+        rosterUnitExtraId: null,
+        rosterUnitExtraText: "",
         missions: [],
         importPreview: null,
         create: {
@@ -898,6 +900,7 @@ export function createInitialState(initialJoinToken = "") {
         openChars: {},
         openModels: {},
         openWeapons: {},
+        openExtras: {},
         showSurrenderModal: false,
         showDrawModal: false,
         result: {
