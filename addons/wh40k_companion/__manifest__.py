@@ -1,6 +1,6 @@
 {
     "name": "WH40k Battle Companion",
-    "version": "20.0.1.36.0",
+    "version": "20.0.1.37.0",
     "category": "Games",
     "summary": "Warhammer 40,000 roster import, matchmaking via QR, and in-game tracking",
     "description": """
@@ -11,6 +11,9 @@ create matches with QR join codes, and track wounds during games.
 
 Battle App is a standalone PWA at /wh40k/app with JSON API under /wh40k/api/.
 
+20.0.1.37.0 highlights:
+- Match unit_state profiles keep chosen weapons for Оружие but omit model abilities (descriptions stay on roster detail).
+- Legacy /wh40k/* JSON routes stay as aliases on the same /wh40k/api/* handlers (no duplicate method stubs).
 20.0.1.36.0 highlights:
 - Text roster import parses/matches once for both create and the preview summary.
 - Roster detail prefetches weapons/abilities and sends profiles only (no duplicate models array); the PWA reads profiles when models is absent.

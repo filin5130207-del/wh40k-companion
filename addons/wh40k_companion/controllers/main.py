@@ -19,7 +19,9 @@ class Wh40kCompanionController(http.Controller):
     """Thin HTTP/JSON layer for the Battle App PWA.
 
     Business rules live on model methods; routes authenticate, call models, return DTO.
-    Canonical JSON prefix: ``/wh40k/api/...``. Legacy ``/wh40k/...`` paths stay as aliases.
+    Canonical JSON prefix: ``/wh40k/api/...``. Legacy ``/wh40k/...`` JSON paths stay
+    registered on the same handlers as thin deprecated aliases (PWA uses ``/api``;
+    keep aliases for older scripts until callers migrate).
     """
 
     def _partner(self):
@@ -550,12 +552,21 @@ class Wh40kCompanionController(http.Controller):
         except Exception as exc:  # noqa: BLE001 — normalized JSON errors for PWA
             return self._json_error(exc)
 
-    # ---- canonical /wh40k/api/* ------------------------------------------------
-    @http.route("/wh40k/api/rules/catalogue", type="jsonrpc", auth="user")
+    # ---- /wh40k/api/* (canonical) + legacy /wh40k/* aliases on same handlers ----
+    @http.route(
+        ["/wh40k/api/rules/catalogue", "/wh40k/rules/catalogue"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_rules_catalogue(self, **kwargs):
         return self._wrap(self._api_rules_catalogue, **kwargs)
 
-    @http.route("/wh40k/api/roster/preview", type="jsonrpc", auth="user", methods=["POST"])
+    @http.route(
+        ["/wh40k/api/roster/preview", "/wh40k/roster/preview"],
+        type="jsonrpc",
+        auth="user",
+        methods=["POST"],
+    )
     def api_roster_preview(self, roster_text=None, roster_json=None, **kwargs):
         return self._wrap(
             self._api_roster_preview,
@@ -564,7 +575,12 @@ class Wh40kCompanionController(http.Controller):
             **kwargs,
         )
 
-    @http.route("/wh40k/api/roster/import", type="jsonrpc", auth="user", methods=["POST"])
+    @http.route(
+        ["/wh40k/api/roster/import", "/wh40k/roster/import"],
+        type="jsonrpc",
+        auth="user",
+        methods=["POST"],
+    )
     def api_roster_import(self, roster_text=None, roster_json=None, name=None, **kwargs):
         return self._wrap(
             self._api_roster_import,
@@ -574,23 +590,43 @@ class Wh40kCompanionController(http.Controller):
             **kwargs,
         )
 
-    @http.route("/wh40k/api/player/dashboard", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/player/dashboard", "/wh40k/player/dashboard"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_player_dashboard(self, **kwargs):
         return self._wrap(self._api_dashboard, **kwargs)
 
-    @http.route("/wh40k/api/match/active", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/active", "/wh40k/match/active"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_active(self, **kwargs):
         return self._wrap(self._api_match_active, **kwargs)
 
-    @http.route("/wh40k/api/player/nickname", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/player/nickname", "/wh40k/player/nickname"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_set_nickname(self, nickname=None, **kwargs):
         return self._wrap(self._api_set_nickname, nickname=nickname, **kwargs)
 
-    @http.route("/wh40k/api/missions", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/missions", "/wh40k/missions"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_list_missions(self, **kwargs):
         return self._wrap(self._api_list_missions, **kwargs)
 
-    @http.route("/wh40k/api/match/create", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/create", "/wh40k/match/create"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_create(self, roster_id=None, mission_id=None, points="2000", **kwargs):
         return self._wrap(
             self._api_match_create,
@@ -600,34 +636,61 @@ class Wh40kCompanionController(http.Controller):
             **kwargs,
         )
 
-    @http.route("/wh40k/api/match/publish", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/publish", "/wh40k/match/publish"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_publish(self, match_id=None, **kwargs):
         return self._wrap(self._api_match_publish, match_id=match_id, **kwargs)
 
-    @http.route("/wh40k/api/match/verify", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/verify", "/wh40k/match/verify"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_verify(self, match_token=None, **kwargs):
         return self._wrap(self._api_match_verify, match_token=match_token, **kwargs)
 
-    @http.route("/wh40k/api/match/accept", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/accept", "/wh40k/match/accept"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_accept(self, match_token=None, **kwargs):
         return self._wrap(self._api_match_accept, match_token=match_token, **kwargs)
 
-    @http.route("/wh40k/api/match/join", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/join", "/wh40k/match/join"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_join(self, match_token=None, roster_id=None, **kwargs):
         return self._wrap(
             self._api_match_join, match_token=match_token, roster_id=roster_id, **kwargs
         )
 
-    @http.route("/wh40k/api/match/eligible_rosters", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/eligible_rosters", "/wh40k/match/eligible_rosters"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_eligible_rosters(self, match_token=None, **kwargs):
         return self._wrap(self._api_eligible_rosters, match_token=match_token, **kwargs)
 
-    @http.route("/wh40k/api/match/state", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/state", "/wh40k/match/state"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_state(self, match_id=None, **kwargs):
         return self._wrap(self._api_match_state, match_id=match_id, **kwargs)
 
     @http.route(
-        "/wh40k/api/match/unit_state", type="jsonrpc", auth="user", methods=["POST"]
+        ["/wh40k/api/match/unit_state", "/wh40k/match/unit_state"],
+        type="jsonrpc",
+        auth="user",
+        methods=["POST"],
     )
     def api_match_unit_state(
         self, match_id=None, unit_state=None, unit_delta=None, **kwargs
@@ -640,21 +703,37 @@ class Wh40kCompanionController(http.Controller):
             **kwargs,
         )
 
-    @http.route("/wh40k/api/match/surrender", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/surrender", "/wh40k/match/surrender"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_surrender(self, match_id=None, **kwargs):
         return self._wrap(self._api_match_surrender, match_id=match_id, **kwargs)
 
-    @http.route("/wh40k/api/match/draw", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/draw", "/wh40k/match/draw"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_draw(self, match_id=None, **kwargs):
         return self._wrap(self._api_match_draw, match_id=match_id, **kwargs)
 
-    @http.route("/wh40k/api/match/cancel", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/cancel", "/wh40k/match/cancel"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_cancel(self, match_id=None, reason=None, **kwargs):
         return self._wrap(
             self._api_match_cancel, match_id=match_id, reason=reason, **kwargs
         )
 
-    @http.route("/wh40k/api/match/watch", type="jsonrpc", auth="user")
+    @http.route(
+        ["/wh40k/api/match/watch", "/wh40k/match/watch"],
+        type="jsonrpc",
+        auth="user",
+    )
     def api_match_watch(
         self, match_id=None, since=None, timeout=20, since_rev=None, **kwargs
     ):
@@ -668,7 +747,12 @@ class Wh40kCompanionController(http.Controller):
         )
 
     @http.route(
-        "/wh40k/api/roster/<int:roster_id>/detail", type="jsonrpc", auth="user"
+        [
+            "/wh40k/api/roster/<int:roster_id>/detail",
+            "/wh40k/roster/<int:roster_id>/detail",
+        ],
+        type="jsonrpc",
+        auth="user",
     )
     def api_roster_detail(self, roster_id, **kwargs):
         return self._wrap(self._api_roster_detail, roster_id, **kwargs)
@@ -683,7 +767,10 @@ class Wh40kCompanionController(http.Controller):
         return self._wrap(self._api_roster_rename, roster_id, name=name, **kwargs)
 
     @http.route(
-        "/wh40k/api/roster/unit/<int:unit_id>/rename",
+        [
+            "/wh40k/api/roster/unit/<int:unit_id>/rename",
+            "/wh40k/roster/unit/<int:unit_id>/rename",
+        ],
         type="jsonrpc",
         auth="user",
         methods=["POST"],
@@ -692,7 +779,10 @@ class Wh40kCompanionController(http.Controller):
         return self._wrap(self._api_roster_unit_rename, unit_id, name=name, **kwargs)
 
     @http.route(
-        "/wh40k/api/roster/unit/<int:unit_id>/model_rename",
+        [
+            "/wh40k/api/roster/unit/<int:unit_id>/model_rename",
+            "/wh40k/roster/unit/<int:unit_id>/model_rename",
+        ],
         type="jsonrpc",
         auth="user",
         methods=["POST"],
@@ -707,7 +797,10 @@ class Wh40kCompanionController(http.Controller):
         )
 
     @http.route(
-        "/wh40k/api/roster/unit/<int:unit_id>/extra_text",
+        [
+            "/wh40k/api/roster/unit/<int:unit_id>/extra_text",
+            "/wh40k/roster/unit/<int:unit_id>/extra_text",
+        ],
         type="jsonrpc",
         auth="user",
         methods=["POST"],
@@ -723,139 +816,6 @@ class Wh40kCompanionController(http.Controller):
     )
     def api_roster_delete(self, roster_id, **kwargs):
         return self._wrap(self._api_roster_delete, roster_id, **kwargs)
-
-    # ---- legacy aliases (same handlers) ---------------------------------------
-    @http.route("/wh40k/rules/catalogue", type="jsonrpc", auth="user")
-    def rules_catalogue(self, **kwargs):
-        return self.api_rules_catalogue(**kwargs)
-
-    @http.route("/wh40k/roster/preview", type="jsonrpc", auth="user", methods=["POST"])
-    def roster_preview(self, roster_text=None, roster_json=None, **kwargs):
-        return self.api_roster_preview(
-            roster_json=roster_json, roster_text=roster_text, **kwargs
-        )
-
-    @http.route("/wh40k/roster/import", type="jsonrpc", auth="user", methods=["POST"])
-    def roster_import(self, roster_text=None, roster_json=None, name=None, **kwargs):
-        return self.api_roster_import(
-            roster_json=roster_json, roster_text=roster_text, name=name, **kwargs
-        )
-
-    @http.route("/wh40k/player/dashboard", type="jsonrpc", auth="user")
-    def player_dashboard(self, **kwargs):
-        return self.api_player_dashboard(**kwargs)
-
-    @http.route("/wh40k/match/active", type="jsonrpc", auth="user")
-    def match_active(self, **kwargs):
-        return self.api_match_active(**kwargs)
-
-    @http.route("/wh40k/player/nickname", type="jsonrpc", auth="user")
-    def set_nickname(self, nickname=None, **kwargs):
-        return self.api_set_nickname(nickname=nickname, **kwargs)
-
-    @http.route("/wh40k/missions", type="jsonrpc", auth="user")
-    def list_missions(self, **kwargs):
-        return self.api_list_missions(**kwargs)
-
-    @http.route("/wh40k/match/create", type="jsonrpc", auth="user")
-    def match_create(self, roster_id=None, mission_id=None, points="2000", **kwargs):
-        return self.api_match_create(
-            roster_id=roster_id, mission_id=mission_id, points=points, **kwargs
-        )
-
-    @http.route("/wh40k/match/publish", type="jsonrpc", auth="user")
-    def match_publish(self, match_id=None, **kwargs):
-        return self.api_match_publish(match_id=match_id, **kwargs)
-
-    @http.route("/wh40k/match/verify", type="jsonrpc", auth="user")
-    def match_verify(self, match_token=None, **kwargs):
-        return self.api_match_verify(match_token=match_token, **kwargs)
-
-    @http.route("/wh40k/match/accept", type="jsonrpc", auth="user")
-    def match_accept(self, match_token=None, **kwargs):
-        return self.api_match_accept(match_token=match_token, **kwargs)
-
-    @http.route("/wh40k/match/join", type="jsonrpc", auth="user")
-    def match_join(self, match_token=None, roster_id=None, **kwargs):
-        return self.api_match_join(
-            match_token=match_token, roster_id=roster_id, **kwargs
-        )
-
-    @http.route("/wh40k/match/eligible_rosters", type="jsonrpc", auth="user")
-    def eligible_rosters(self, match_token=None, **kwargs):
-        return self.api_eligible_rosters(match_token=match_token, **kwargs)
-
-    @http.route("/wh40k/match/state", type="jsonrpc", auth="user")
-    def match_state(self, match_id=None, **kwargs):
-        return self.api_match_state(match_id=match_id, **kwargs)
-
-    @http.route("/wh40k/match/unit_state", type="jsonrpc", auth="user", methods=["POST"])
-    def match_unit_state(
-        self, match_id=None, unit_state=None, unit_delta=None, **kwargs
-    ):
-        return self.api_match_unit_state(
-            match_id=match_id,
-            unit_state=unit_state,
-            unit_delta=unit_delta,
-            **kwargs,
-        )
-
-    @http.route("/wh40k/match/surrender", type="jsonrpc", auth="user")
-    def match_surrender(self, match_id=None, **kwargs):
-        return self.api_match_surrender(match_id=match_id, **kwargs)
-
-    @http.route("/wh40k/match/draw", type="jsonrpc", auth="user")
-    def match_draw(self, match_id=None, **kwargs):
-        return self.api_match_draw(match_id=match_id, **kwargs)
-
-    @http.route("/wh40k/match/cancel", type="jsonrpc", auth="user")
-    def match_cancel(self, match_id=None, reason=None, **kwargs):
-        return self.api_match_cancel(match_id=match_id, reason=reason, **kwargs)
-
-    @http.route("/wh40k/match/watch", type="jsonrpc", auth="user")
-    def match_watch(
-        self, match_id=None, since=None, timeout=20, since_rev=None, **kwargs
-    ):
-        return self.api_match_watch(
-            match_id=match_id,
-            since=since,
-            timeout=timeout,
-            since_rev=since_rev,
-            **kwargs,
-        )
-
-    @http.route("/wh40k/roster/<int:roster_id>/detail", type="jsonrpc", auth="user")
-    def roster_detail(self, roster_id, **kwargs):
-        return self.api_roster_detail(roster_id, **kwargs)
-
-    @http.route(
-        "/wh40k/roster/unit/<int:unit_id>/rename",
-        type="jsonrpc",
-        auth="user",
-        methods=["POST"],
-    )
-    def roster_unit_rename(self, unit_id, name=None, **kwargs):
-        return self.api_roster_unit_rename(unit_id, name=name, **kwargs)
-
-    @http.route(
-        "/wh40k/roster/unit/<int:unit_id>/model_rename",
-        type="jsonrpc",
-        auth="user",
-        methods=["POST"],
-    )
-    def roster_model_rename(self, unit_id, row_key=None, name=None, **kwargs):
-        return self.api_roster_model_rename(
-            unit_id, row_key=row_key, name=name, **kwargs
-        )
-
-    @http.route(
-        "/wh40k/roster/unit/<int:unit_id>/extra_text",
-        type="jsonrpc",
-        auth="user",
-        methods=["POST"],
-    )
-    def roster_unit_extra_text(self, unit_id, text=None, **kwargs):
-        return self.api_roster_unit_extra_text(unit_id, text=text, **kwargs)
 
     # ------------------------------------------------------------------- misc
     @http.route(

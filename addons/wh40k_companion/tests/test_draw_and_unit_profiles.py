@@ -94,6 +94,9 @@ class TestWh40kDrawAndUnitProfiles(Wh40kPlayerMixin, TransactionCase):
         self.assertEqual(bolt["range"], '24"')
         self.assertEqual(bolt["A"], "2")
         self.assertEqual(bolt["D"], "1")
+        # Match profiles keep weapons for Оружие; abilities stay on roster detail only.
+        self.assertNotIn("abilities", own["profiles"][0])
+        self.assertNotIn("abilities", opponent["profiles"][0])
         shield = opponent["profiles"][0]["weapons"][0]
         self.assertEqual(shield["name"], "Storm Shield")
         for key in ("range", "A", "skill", "S", "AP", "D"):

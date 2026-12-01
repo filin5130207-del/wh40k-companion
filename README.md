@@ -95,7 +95,7 @@ python3 addons/wh40k_companion/static/tests/test_roster_text.py
 | Phase | Deliverable |
 |------|-------------|
 | 0 | Docker Compose, ODPM manifest, module skeleton |
-| 1 | Roster models + text import via `/wh40k/roster/import` |
+| 1 | Roster models + text import via `/wh40k/api/roster/import` |
 | 2 | `res.partner` WH40k stats + OWL PlayerDashboard |
 | 3 | `wh40k.mission` seeds + mission picker |
 | 4–5 | Match create/publish/verify/join + QR waiting screen |
