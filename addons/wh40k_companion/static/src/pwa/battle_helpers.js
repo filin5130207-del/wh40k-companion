@@ -780,7 +780,8 @@ export function datasheetFromMatchUnit(unit, cached) {
                 LD: profile.LD || "",
                 OC: profile.OC || "",
                 InSv: profile.InSv || "",
-                weapons: cachedModel.weapons || [],
+                // Match state already carries chosen weapons on profiles.
+                weapons: profile.weapons || cachedModel.weapons || [],
             };
         }),
     };
