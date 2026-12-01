@@ -1,142 +1,5 @@
 """Shared fixtures for wh40k_companion TransactionCase / HttpCase tests."""
 
-import json
-from pathlib import Path
-
-from odoo.addons.wh40k_companion.parsers.battlescribe_parser import BattlescribeParser
-
-
-def sample_roster_path():
-    return Path(__file__).resolve().parents[1] / "testdata" / "aufychi.json"
-
-
-def load_sample_roster_json():
-    return json.loads(sample_roster_path().read_text(encoding="utf-8"))
-
-
-def minimal_roster_json(
-    name="Tiny Army",
-    points=100,
-    unit_name="Boyz",
-    wounds_text="1",
-    wounds_fallback=None,
-    with_nested_weapon=True,
-    empty_forces=False,
-):
-    """Build a compact NewRecruit-like payload for parser/import tests."""
-    if empty_forces:
-        return {
-            "roster": {
-                "name": name,
-                "gameSystemName": "Warhammer 40,000 10th Edition",
-                "costs": [{"name": "pts", "value": 0}],
-                "forces": [],
-            }
-        }
-
-    wound_char = {"name": "W"}
-    if wounds_text is not None:
-        wound_char["$text"] = wounds_text
-    if wounds_fallback is not None:
-        wound_char["value"] = wounds_fallback
-
-    nested = []
-    if with_nested_weapon:
-        nested.append(
-            {
-                "name": "Slugga",
-                "type": "upgrade",
-                "profiles": [
-                    {
-                        "typeName": "Ranged Weapons",
-                        "name": "Slugga",
-                        "characteristics": [
-                            {"name": "Range", "$text": '12"'},
-                            {"name": "A", "$text": "1"},
-                            {"name": "BS", "$text": "5+"},
-                            {"name": "S", "$text": "4"},
-                            {"name": "AP", "$text": "0"},
-                            {"name": "D", "$text": "1"},
-                            {"name": "Keywords", "$text": "Pistol"},
-                        ],
-                    }
-                ],
-            }
-        )
-
-    return {
-        "roster": {
-            "name": name,
-            "gameSystemName": "Warhammer 40,000 10th Edition",
-            "costs": [{"name": "pts", "value": points}],
-            "costLimits": [{"name": "pts", "value": 2000}],
-            "forces": [
-                {
-                    "name": "Army Roster",
-                    "catalogueName": "Orks",
-                    "rules": [
-                        {
-                            "name": "Waaagh!",
-                            "description": "Fight harder",
-                            "id": "rule-1",
-                        }
-                    ],
-                    "selections": [
-                        {
-                            "name": "Detachment",
-                            "type": "upgrade",
-                            "selections": [
-                                {
-                                    "name": "Waaaagh! Tribe",
-                                    "type": "upgrade",
-                                    "rules": [
-                                        {
-                                            "name": "Tribe Rule",
-                                            "description": "More Dakka",
-                                            "id": "det-rule-1",
-                                        }
-                                    ],
-                                }
-                            ],
-                        },
-                        {
-                            "name": unit_name,
-                            "type": "unit",
-                            "number": 1,
-                            "costs": [{"name": "pts", "value": points}],
-                            "categories": [{"name": "Infantry"}, {"name": "Battleline"}],
-                            "profiles": [
-                                {
-                                    "typeName": "Unit",
-                                    "name": unit_name,
-                                    "characteristics": [
-                                        {"name": "M", "value": '6"'},
-                                        {"name": "T", "$text": "5"},
-                                        {"name": "Sv", "$text": "5+"},
-                                        wound_char,
-                                        {"name": "LD", "$text": "7+"},
-                                        {"name": "OC", "$text": "2"},
-                                    ],
-                                },
-                                {
-                                    "typeName": "Abilities",
-                                    "name": "Mob Rule",
-                                    "characteristics": [
-                                        {
-                                            "name": "Description",
-                                            "$text": "Stay in the fight",
-                                        }
-                                    ],
-                                },
-                            ],
-                            "selections": nested,
-                        },
-                    ],
-                }
-            ],
-        }
-    }
-
 
 class Wh40kPlayerMixin:
     """Create Player/Manager users and thin host/guest rosters."""
@@ -232,9 +95,76 @@ class Wh40kPlayerMixin:
         )
         return roster
 
-    def _import_minimal(self, user, **kwargs):
-        data = minimal_roster_json(**kwargs)
-        parsed = BattlescribeParser(data).parse()
+    def _import_minimal(self, user, name="Tiny Army", points=100, unit_name="Boyz"):
+        """Build a compact parsed roster without the removed JSON importer."""
+        parsed = {
+            "name": name,
+            "points_used": points,
+            "points_limit": 2000,
+            "forces": [
+                {
+                    "name": "Army Roster",
+                    "catalogue_name": "Orks",
+                    "army_rules": [
+                        {
+                            "name": "Waaagh!",
+                            "description": "Fight harder",
+                        }
+                    ],
+                    "detachments": [
+                        {
+                            "name": "Waaaagh! Tribe",
+                            "rules": [
+                                {
+                                    "name": "Tribe Rule",
+                                    "description": "More Dakka",
+                                }
+                            ],
+                            "units": [
+                                {
+                                    "name": unit_name,
+                                    "quantity": 1,
+                                    "points": points,
+                                    "keywords": "Infantry, Battleline",
+                                    "abilities": [
+                                        {
+                                            "name": "Mob Rule",
+                                            "description": "Stay in the fight",
+                                        }
+                                    ],
+                                    "models": [
+                                        {
+                                            "name": unit_name,
+                                            "quantity": 1,
+                                            "movement": '6"',
+                                            "toughness": "5",
+                                            "save": "5+",
+                                            "wounds": "1",
+                                            "leadership": "7+",
+                                            "objective_control": "2",
+                                            "weapons": [
+                                                {
+                                                    "name": "Slugga",
+                                                    "weapon_type": "ranged",
+                                                    "range": '12"',
+                                                    "attacks": "1",
+                                                    "skill": "5+",
+                                                    "strength": "4",
+                                                    "ap": "0",
+                                                    "damage": "1",
+                                                    "keywords": "Pistol",
+                                                }
+                                            ],
+                                            "abilities": [],
+                                        }
+                                    ],
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
         return (
             self.env["wh40k.roster"]
             .with_user(user)

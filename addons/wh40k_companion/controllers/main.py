@@ -10,7 +10,6 @@ from odoo.http import request
 from odoo.http.session import authenticate
 
 from ..catalogues.rules_catalogue import owner_catalogue
-from ..parsers.battlescribe_parser import BattlescribeParser
 from ..parsers.roster_text import RosterTextParser
 
 _logger = logging.getLogger(__name__)
@@ -92,16 +91,19 @@ class Wh40kCompanionController(http.Controller):
             return configured
         return host_url or configured
 
-    def _parse_roster_payload(self, roster_json=None, **kwargs):
-        if roster_json is None:
-            roster_json = kwargs.get("params", {}).get("roster_json") if kwargs else None
-        if not roster_json:
-            raise UserError("Missing roster_json payload.")
-        if isinstance(roster_json, str):
-            data = json.loads(roster_json)
-        else:
-            data = roster_json
-        return BattlescribeParser(data)
+    def _reject_roster_json(self, roster_json=None, **kwargs):
+        payload = roster_json
+        if payload is None and kwargs:
+            payload = kwargs.get("roster_json")
+            if payload is None:
+                params = kwargs.get("params") or {}
+                if isinstance(params, dict):
+                    payload = params.get("roster_json")
+        if payload is not None:
+            raise UserError(
+                "Импорт JSON больше не поддерживается. "
+                "Вставьте текст ростера из official app или New Recruit."
+            )
 
     def _pwa_render_values(self):
         values = {
@@ -283,46 +285,39 @@ class Wh40kCompanionController(http.Controller):
         return roster_text or ""
 
     def _api_roster_preview(self, roster_json=None, roster_text=None, **kwargs):
+        self._reject_roster_json(roster_json=roster_json, **kwargs)
         text = self._roster_text(roster_text, **kwargs)
-        if text:
-            try:
-                preview = RosterTextParser(text).preview()
-            except ValueError as exc:
-                raise UserError(str(exc)) from exc
-            return self._ok(preview=preview)
-        parser = self._parse_roster_payload(roster_json=roster_json, **kwargs)
-        return self._ok(preview=parser.preview())
+        if not text:
+            raise UserError(
+                "Нужен текст ростера. Вставьте список из official app или New Recruit."
+            )
+        try:
+            preview = RosterTextParser(text).preview()
+        except ValueError as exc:
+            raise UserError(str(exc)) from exc
+        return self._ok(preview=preview)
 
     def _api_roster_import(self, roster_json=None, roster_text=None, name=None, **kwargs):
+        self._reject_roster_json(roster_json=roster_json, **kwargs)
         partner = self._partner()
         text = self._roster_text(roster_text, **kwargs)
-        if text:
-            roster = request.env["wh40k.roster"].action_import_text(partner, text, name=name)
-            preview = RosterTextParser(text).preview()
-            return self._ok(
-                roster_id=roster.id,
-                name=roster.name,
-                points_used=roster.points_used,
-                points_limit=roster.points_limit,
-                summary={
-                    "units": preview["unit_count"],
-                    "points_used": roster.points_used,
-                    "points_limit": roster.points_limit,
-                },
-                preview=preview,
+        if not text:
+            raise UserError(
+                "Нужен текст ростера. Вставьте список из official app или New Recruit."
             )
-        parser = self._parse_roster_payload(roster_json=roster_json, **kwargs)
-        parsed = parser.parse()
-        if name:
-            parsed["name"] = name
-        roster = request.env["wh40k.roster"].action_import_parsed(partner, parsed)
+        roster = request.env["wh40k.roster"].action_import_text(partner, text, name=name)
+        preview = RosterTextParser(text).preview()
         return self._ok(
             roster_id=roster.id,
             name=roster.name,
             points_used=roster.points_used,
             points_limit=roster.points_limit,
-            summary=parser.summary(),
-            preview=parser.preview(),
+            summary={
+                "units": preview["unit_count"],
+                "points_used": roster.points_used,
+                "points_limit": roster.points_limit,
+            },
+            preview=preview,
         )
 
     def _api_dashboard(self, **kwargs):
@@ -545,7 +540,7 @@ class Wh40kCompanionController(http.Controller):
         return self._wrap(self._api_rules_catalogue, **kwargs)
 
     @http.route("/wh40k/api/roster/preview", type="jsonrpc", auth="user", methods=["POST"])
-    def api_roster_preview(self, roster_json=None, roster_text=None, **kwargs):
+    def api_roster_preview(self, roster_text=None, roster_json=None, **kwargs):
         return self._wrap(
             self._api_roster_preview,
             roster_json=roster_json,
@@ -554,7 +549,7 @@ class Wh40kCompanionController(http.Controller):
         )
 
     @http.route("/wh40k/api/roster/import", type="jsonrpc", auth="user", methods=["POST"])
-    def api_roster_import(self, roster_json=None, roster_text=None, name=None, **kwargs):
+    def api_roster_import(self, roster_text=None, roster_json=None, name=None, **kwargs):
         return self._wrap(
             self._api_roster_import,
             roster_json=roster_json,
@@ -719,13 +714,13 @@ class Wh40kCompanionController(http.Controller):
         return self.api_rules_catalogue(**kwargs)
 
     @http.route("/wh40k/roster/preview", type="jsonrpc", auth="user", methods=["POST"])
-    def roster_preview(self, roster_json=None, roster_text=None, **kwargs):
+    def roster_preview(self, roster_text=None, roster_json=None, **kwargs):
         return self.api_roster_preview(
             roster_json=roster_json, roster_text=roster_text, **kwargs
         )
 
     @http.route("/wh40k/roster/import", type="jsonrpc", auth="user", methods=["POST"])
-    def roster_import(self, roster_json=None, roster_text=None, name=None, **kwargs):
+    def roster_import(self, roster_text=None, roster_json=None, name=None, **kwargs):
         return self.api_roster_import(
             roster_json=roster_json, roster_text=roster_text, name=name, **kwargs
         )
