@@ -223,14 +223,14 @@ async function jsonRpc(page, route, params) {
     // host: poll may not auto-switch; refresh via surrender state by opening match or dashboard
     // Host still on game until they notice — trigger via state poll by clicking refresh if present,
     // or navigate dashboard and check wins. Force check via RPC.
-    const hostDash = await jsonRpc(hostPage, "/wh40k/player/dashboard", {});
+    const hostDash = await jsonRpc(hostPage, "/wh40k/api/player/dashboard", {});
     console.log("host stats", hostDash.player);
     if (!(hostDash.player.wins >= 1)) {
       // try opening result by reloading match state if still in game
       console.warn("Host wins not yet 1; checking match finished via UI reload");
     }
     // Guest losses
-    const guestDash = await jsonRpc(guestPage, "/wh40k/player/dashboard", {});
+    const guestDash = await jsonRpc(guestPage, "/wh40k/api/player/dashboard", {});
     console.log("guest stats", guestDash.player);
     if (!(guestDash.player.losses >= 1)) {
       throw new Error("Guest losses not updated");

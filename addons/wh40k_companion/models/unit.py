@@ -94,10 +94,17 @@ class Wh40kUnit(models.Model):
             )
         return rows
 
-    def to_model_profiles_payload(self):
+    def to_model_profiles_payload(self, include_abilities=True):
+        """Model rows for roster detail or match ``unit_state`` profiles.
+
+        Match state keeps chosen weapons (Оружие) but omits abilities: the
+        Battle App never reads them from match profiles, and descriptions are
+        bulk on large dual-army payloads.
+        """
         self.ensure_one()
-        return [
-            {
+        rows = []
+        for model in self.model_ids:
+            row = {
                 "id": model.id,
                 "name": model.name,
                 "quantity": model.quantity,
@@ -123,16 +130,17 @@ class Wh40kUnit(models.Model):
                     }
                     for weapon in model.weapon_ids
                 ],
-                "abilities": [
+            }
+            if include_abilities:
+                row["abilities"] = [
                     {
                         "name": ability.name,
                         "description": ability.description or "",
                     }
                     for ability in model.ability_ids
-                ],
-            }
-            for model in self.model_ids
-        ]
+                ]
+            rows.append(row)
+        return rows
 
     def to_roster_detail_dict(self):
         self.ensure_one()

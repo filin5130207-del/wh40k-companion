@@ -672,9 +672,11 @@ class Wh40kMatch(models.Model):
         if not unit_ids:
             return grouped
         units = self.env["wh40k.unit"].sudo().browse(unit_ids)
+        # Weapons stay on match profiles for Оружие. Abilities do not —
+        # omit them so we skip ability_ids and their description text.
         units.mapped("model_ids.weapon_ids")
         for unit in units:
-            grouped[unit.id] = unit.to_model_profiles_payload()
+            grouped[unit.id] = unit.to_model_profiles_payload(include_abilities=False)
         return grouped
 
     def _attach_unit_profiles(self, unit_state):

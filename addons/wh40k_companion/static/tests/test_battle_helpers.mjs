@@ -353,6 +353,10 @@ check("datasheet from match profiles keeps chosen weapons without roster cache",
     assert.equal(sheet.models[0].weapons.length, 1);
     assert.equal(sheet.models[0].weapons[0].name, "Bolt rifle");
     assert.equal(sheet.models[0].weapons[0].AP, "-1");
+    // Match profiles omit abilities; Оружие still reads weapons from profiles.
+    assert.equal("abilities" in unit.profiles[0], false);
+    const weaponRows = mod.weaponRowsFromModels(unit.profiles);
+    assert.equal(weaponRows.some((row) => row.name === "Bolt rifle"), true);
 });
 
 check("enterGame skips catalogue and dual roster detail over-fetch", () => {
@@ -367,6 +371,8 @@ check("enterGame skips catalogue and dual roster detail over-fetch", () => {
     assert.match(load, /guest_rules/);
     assert.equal(load.includes("/roster/"), false);
     assert.equal(load.includes("/detail"), false);
+    const matchPy = readFileSync(join(here, "../../models/match.py"), "utf8");
+    assert.match(matchPy, /include_abilities=False/);
 });
 
 check("squad header opens every model and a miniature opens only itself", () => {
