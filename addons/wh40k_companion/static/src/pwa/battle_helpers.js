@@ -911,7 +911,6 @@ export function createInitialState(initialJoinToken = "") {
             message: "",
             show_on_home: false,
         },
-        pendingRosterJson: null,
         pendingRosterText: null,
         rosterPaste: "",
         renderError: "",

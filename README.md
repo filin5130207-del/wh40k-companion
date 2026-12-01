@@ -72,20 +72,22 @@ Set system parameter `wh40k.public_base_url` to the public origin (scheme, host,
 
 See [aayartsev/odpm](https://github.com/aayartsev/odpm) for full developer/server/CI scenarios.
 
-## Import sample roster
+## Import a roster (text only)
 
-Sample NewRecruit export:
+Sample official-app / New Recruit text exports:
 
-`addons/wh40k_companion/testdata/aufychi.json`
+`addons/wh40k_companion/testdata/text_rosters/`
 
 1. Open **http://\<host\>:8069/wh40k/app** (or **WH40k Companion → Battle App**, which opens the PWA URL)
-2. On the dashboard, choose the JSON file and click **Import JSON**
-3. Or call `POST /wh40k/api/roster/import` (JSON-RPC, auth user) with `roster_json`
+2. On **Ростеры**, paste the list text (or choose a `.txt` file) and confirm the preview
+3. Or call `POST /wh40k/api/roster/import` (JSON-RPC, auth user) with `roster_text`
 
-Parser smoke test (no Odoo required):
+JSON / Battlescribe / New Recruit `.json` import is not supported.
+
+Text parser check (no Odoo required):
 
 ```bash
-python3 scripts/smoke_parse_aufychi.py
+python3 addons/wh40k_companion/static/tests/test_roster_text.py
 ```
 
 ## Features by phase
@@ -93,7 +95,7 @@ python3 scripts/smoke_parse_aufychi.py
 | Phase | Deliverable |
 |------|-------------|
 | 0 | Docker Compose, ODPM manifest, module skeleton |
-| 1 | Roster models + BattlescribeParser (`$text`) + `/wh40k/roster/import` |
+| 1 | Roster models + text import via `/wh40k/roster/import` |
 | 2 | `res.partner` WH40k stats + OWL PlayerDashboard |
 | 3 | `wh40k.mission` seeds + mission picker |
 | 4–5 | Match create/publish/verify/join + QR waiting screen |
@@ -106,10 +108,10 @@ python3 scripts/smoke_parse_aufychi.py
 ```
 addons/wh40k_companion/
   models/ controllers/ views/ security/ data/
-  parsers/battlescribe_parser.py
+  parsers/roster_text.py
   static/src/pwa/          # standalone OWL PWA (not backend client action)
   static/src/css/          # shared public-page CSS
-  testdata/aufychi.json
+  testdata/text_rosters/
   tests/
 ```
 

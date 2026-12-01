@@ -49,7 +49,7 @@ class TestRosterTextImport(Wh40kPlayerMixin, TransactionCase):
         self.assertIn(prose_needle, effect)
         self.assertIn(body[:80], json.dumps(owner))
 
-        guest_roster = self._make_tiny_roster(self.user_b, name="Guest Text")
+        guest_roster = self._import_minimal(self.user_b, name="Guest Text", points=100)
         match = self._activate_match(
             self.user_a, self.user_b, roster, guest_roster
         )

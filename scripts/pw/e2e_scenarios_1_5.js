@@ -7,7 +7,10 @@ const DB = process.env.ODOO_DB || "wh40k";
 const MEDIA =
   process.env.MEDIA_DIR ||
   "C:/Users/Павел/AppData/Local/Cursor/AgentStores/cursor_agent_stores/bc-b0114265-b6e6-437b-bd9a-f9def7ac969a/files/media/scenarios-1-5";
-const ROSTER_JSON = path.resolve(__dirname, "../../testdata/aufychi.json");
+const ROSTER_TEXT = path.resolve(
+  __dirname,
+  "../../addons/wh40k_companion/testdata/text_rosters/aufsky-drift.txt"
+);
 
 fs.mkdirSync(MEDIA, { recursive: true });
 
@@ -136,17 +139,16 @@ async function jsonRpc(page, route, params) {
     await shot(guestPage, "01c-guest-dashboard.png");
 
     // --- Scenario 2: import with preview ---
-    const rosterRaw = fs.readFileSync(ROSTER_JSON, "utf8");
     // Use file chooser for host
     const [fileChooser] = await Promise.all([
       hostPage.waitForEvent("filechooser"),
       hostPage.click('input.wh40k-file'),
     ]);
-    await fileChooser.setFiles(ROSTER_JSON);
+    await fileChooser.setFiles(ROSTER_TEXT);
     await hostPage.waitForSelector("text=Превью ростера", { timeout: 20000 });
     await shot(hostPage, "02-import-preview.png");
     const previewText = await hostPage.textContent(".wh40k-app");
-    if (!/Ауфычи|aufychi/i.test(previewText)) {
+    if (!/Ауфский|дрифт/i.test(previewText)) {
       console.warn("Preview name may differ:", previewText.slice(0, 300));
     }
     await hostPage.click("text=Подтвердить импорт");
@@ -159,7 +161,7 @@ async function jsonRpc(page, route, params) {
       guestPage.waitForEvent("filechooser"),
       guestPage.click('input.wh40k-file'),
     ]);
-    await gChooser.setFiles(ROSTER_JSON);
+    await gChooser.setFiles(ROSTER_TEXT);
     await guestPage.waitForSelector("text=Превью ростера", { timeout: 20000 });
     await guestPage.click("text=Подтвердить импорт");
     await guestPage.waitForTimeout(3000);

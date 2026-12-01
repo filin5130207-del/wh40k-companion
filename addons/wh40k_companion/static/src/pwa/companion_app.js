@@ -957,7 +957,16 @@ export class Wh40kCompanionApp extends Component {
     onRosterFile(ev) {
         const file = ev.target.files && ev.target.files[0];
         if (!file) {
-            this.state.pendingRosterJson = null;
+            this.state.pendingRosterText = null;
+            this.state.importPreview = null;
+            return;
+        }
+        const name = String(file.name || "").toLowerCase();
+        if (name.endsWith(".json") || (file.type || "").includes("json")) {
+            this.setError(
+                "Импорт JSON больше не поддерживается. Вставьте текст ростера из official app или New Recruit."
+            );
+            ev.target.value = "";
             this.state.pendingRosterText = null;
             this.state.importPreview = null;
             return;
@@ -966,28 +975,29 @@ export class Wh40kCompanionApp extends Component {
         reader.onload = async () => {
             const raw = String(reader.result || "");
             const trimmed = raw.trim();
+            if (!trimmed) {
+                this.setError("Файл пуст. Нужен текст ростера.");
+                return;
+            }
+            if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+                this.setError(
+                    "Импорт JSON больше не поддерживается. Вставьте текст ростера из official app или New Recruit."
+                );
+                this.state.pendingRosterText = null;
+                this.state.importPreview = null;
+                return;
+            }
             try {
                 this.state.busy = true;
-                if (trimmed.startsWith("{")) {
-                    this.state.pendingRosterJson = JSON.parse(trimmed);
-                    this.state.pendingRosterText = null;
-                    const data = await this.rpc(`${API}/roster/preview`, {
-                        roster_json: this.state.pendingRosterJson,
-                    });
-                    this.state.importPreview = data.preview;
-                } else {
-                    this.state.pendingRosterJson = null;
-                    this.state.pendingRosterText = raw;
-                    const data = await this.rpc(`${API}/roster/preview`, {
-                        roster_text: raw,
-                    });
-                    this.state.importPreview = data.preview;
-                }
+                this.state.pendingRosterText = raw;
+                const data = await this.rpc(`${API}/roster/preview`, {
+                    roster_text: raw,
+                });
+                this.state.importPreview = data.preview;
                 this.state.busy = false;
                 this.setScreen("import_preview");
             } catch (e) {
                 this.setError(e.message || "Could not read that roster.");
-                this.state.pendingRosterJson = null;
                 this.state.pendingRosterText = null;
                 this.state.importPreview = null;
             }
@@ -1005,9 +1015,14 @@ export class Wh40kCompanionApp extends Component {
             this.setError("Вставьте текст ростера.");
             return;
         }
+        if (text.startsWith("{") || text.startsWith("[")) {
+            this.setError(
+                "Импорт JSON больше не поддерживается. Вставьте текст ростера из official app или New Recruit."
+            );
+            return;
+        }
         try {
             this.state.busy = true;
-            this.state.pendingRosterJson = null;
             this.state.pendingRosterText = text;
             const data = await this.rpc(`${API}/roster/preview`, { roster_text: text });
             this.state.importPreview = data.preview;
@@ -1019,7 +1034,6 @@ export class Wh40kCompanionApp extends Component {
     }
 
     cancelImportPreview() {
-        this.state.pendingRosterJson = null;
         this.state.pendingRosterText = null;
         this.state.importPreview = null;
         const fileInput = this.rosterFile();
@@ -1030,21 +1044,17 @@ export class Wh40kCompanionApp extends Component {
     }
 
     async confirmImportRoster() {
-        const payload = {};
-        if (this.state.pendingRosterText) {
-            payload.roster_text = this.state.pendingRosterText;
-        } else if (this.state.pendingRosterJson) {
-            payload.roster_json = this.state.pendingRosterJson;
-        } else {
-            this.setError("Choose a roster file or paste a list first.");
+        if (!this.state.pendingRosterText) {
+            this.setError("Сначала вставьте или загрузите текст ростера.");
             return;
         }
         try {
             this.state.busy = true;
-            await this.rpc(`${API}/roster/import`, payload);
+            await this.rpc(`${API}/roster/import`, {
+                roster_text: this.state.pendingRosterText,
+            });
             await this.loadDashboard();
             this.state.busy = false;
-            this.state.pendingRosterJson = null;
             this.state.pendingRosterText = null;
             this.state.rosterPaste = "";
             this.state.importPreview = null;

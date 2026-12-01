@@ -250,7 +250,7 @@ class Wh40kRoster(models.Model):
 
     @api.model
     def _force_commands_from_parsed(self, parsed, owner_partner=None):
-        """Build One2many create commands for forces from BattlescribeParser.parse()."""
+        """Build One2many create commands for forces from a parsed roster dict."""
         owner_id = owner_partner.id if owner_partner else self.env.user.partner_id.id
         force_cmds = []
         for force in parsed.get("forces") or []:
@@ -395,7 +395,7 @@ class Wh40kRoster(models.Model):
 
     @api.model
     def action_import_parsed(self, partner, parsed):
-        """Create a roster from BattlescribeParser.parse() in this request.
+        """Create a roster from a parsed roster dict in this request.
 
         Import stays on the caller's cursor (no cron, no second transaction).
         Mail tracking is off so follower/message writes do not flush the env,

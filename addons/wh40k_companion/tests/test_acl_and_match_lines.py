@@ -1,10 +1,5 @@
-import json
-from pathlib import Path
-
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError
 from odoo.tests.common import TransactionCase, tagged
-
-from odoo.addons.wh40k_companion.parsers.battlescribe_parser import BattlescribeParser
 
 
 @tagged("post_install", "-at_install", "wh40k")
@@ -36,15 +31,43 @@ class TestWh40kAclAndUnitLines(TransactionCase):
             {"name": "ACL Test Mission", "sequence": 1}
         )
 
-    def _import_sample(self, user):
-        sample = Path(__file__).resolve().parents[1] / "testdata" / "aufychi.json"
-        data = json.loads(sample.read_text(encoding="utf-8"))
-        parsed = BattlescribeParser(data).parse()
-        return (
+    def _make_host_roster(self, user):
+        roster = (
             self.env["wh40k.roster"]
             .with_user(user)
-            .action_import_parsed(user.partner_id, parsed)
+            .create(
+                {
+                    "name": "Host sample",
+                    "partner_id": user.partner_id.id,
+                    "points_used": 500,
+                    "points_limit": 2000,
+                }
+            )
         )
+        force = (
+            self.env["wh40k.force"]
+            .with_user(user)
+            .create({"name": "Force A", "roster_id": roster.id})
+        )
+        det = (
+            self.env["wh40k.detachment"]
+            .with_user(user)
+            .create({"name": "Det A", "force_id": force.id})
+        )
+        unit = (
+            self.env["wh40k.unit"]
+            .with_user(user)
+            .create({"name": "Boyz", "detachment_id": det.id, "quantity": 1})
+        )
+        self.env["wh40k.model"].with_user(user).create(
+            {
+                "name": "Boy",
+                "unit_id": unit.id,
+                "quantity": 1,
+                "wounds": "1",
+            }
+        )
+        return roster
 
     def test_player_cannot_read_foreign_roster(self):
         roster_a = self.env["wh40k.roster"].create(
@@ -96,10 +119,7 @@ class TestWh40kAclAndUnitLines(TransactionCase):
         )
 
     def test_unit_lines_created_on_join_and_update_own_side(self):
-        roster_a = self._import_sample(self.user_a)
-        # Shrink points for faster fixture if needed
-        if roster_a.points_used > 2000:
-            roster_a.points_used = 2000
+        roster_a = self._make_host_roster(self.user_a)
         roster_b = self.env["wh40k.roster"].with_user(self.user_b).create(
             {
                 "name": "Guest tiny",

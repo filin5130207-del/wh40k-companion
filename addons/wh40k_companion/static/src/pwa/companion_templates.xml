@@ -137,8 +137,8 @@
     <section class="wh40k-panel">
         <h2>Мои ростеры</h2>
         <div class="wh40k-row" style="margin-bottom: 0.75rem;">
-            <input class="wh40k-file" type="file" accept="application/json,.json,.txt,text/plain" t-ref="this.rosterFile" t-on-change="this.onRosterFile"/>
-            <span class="wh40k-muted">JSON или текст (official app / New Recruit)</span>
+            <input class="wh40k-file" type="file" accept=".txt,text/plain" t-ref="this.rosterFile" t-on-change="this.onRosterFile"/>
+            <span class="wh40k-muted">Текст (official app / New Recruit)</span>
         </div>
         <textarea class="wh40k-input wh40k-paste" rows="6"
                   placeholder="Вставьте текст ростера из official app или New Recruit"
@@ -147,7 +147,7 @@
         <div class="wh40k-row" style="margin-bottom: 0.75rem;">
             <button type="button" class="wh40k-btn" t-on-click="this.previewPastedRoster" t-att-disabled="this.state.busy">Разобрать текст</button>
         </div>
-        <p class="wh40k-muted">JSON NewRecruit / Battlescribe или текст official app и New Recruit. Сначала превью, затем подтверждение. Правила армии видны вам. Нажмите ростер, чтобы открыть юниты и правила (только просмотр).</p>
+        <p class="wh40k-muted">Текст official app и New Recruit. Сначала превью, затем подтверждение. Правила армии видны вам. Нажмите ростер, чтобы открыть юниты и правила (только просмотр).</p>
         <div class="wh40k-list">
             <t t-foreach="this.state.rosters" t-as="roster" t-key="roster.id">
                 <div class="wh40k-list-item wh40k-roster-row">
@@ -187,7 +187,7 @@
                 </div>
             </t>
         </div>
-        <p t-if="!this.state.rosters.length" class="wh40k-muted">Нет ростеров. Импортируйте testdata/aufychi.json.</p>
+        <p t-if="!this.state.rosters.length" class="wh40k-muted">Нет ростеров. Вставьте текст списка из official app или New Recruit.</p>
     </section>
 </t>
 

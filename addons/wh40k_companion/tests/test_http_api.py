@@ -1,10 +1,9 @@
 import json
 import re
+from pathlib import Path
 
 from odoo.tests import tagged
 from odoo.tests.common import HttpCase
-
-from .common import minimal_roster_json
 
 
 @tagged("post_install", "-at_install", "wh40k", "wh40k_http")
@@ -228,16 +227,28 @@ class TestWh40kHttpApi(HttpCase):
             any(m["id"] == self.mission.id for m in missions["missions"])
         )
 
-        payload = minimal_roster_json(name="Http Import", points=120)
+        rejected = self._jsonrpc(
+            "/wh40k/api/roster/preview",
+            {"roster_json": {"roster": {"name": "Nope"}}},
+        )
+        self.assertFalse(rejected.get("ok"))
+        self.assertIn("JSON", rejected.get("error") or "")
+
+        text = (
+            Path(__file__).resolve().parents[1]
+            / "testdata"
+            / "text_rosters"
+            / "tiny-http.txt"
+        ).read_text(encoding="utf-8")
         preview = self._jsonrpc(
-            "/wh40k/api/roster/preview", {"roster_json": payload}
+            "/wh40k/api/roster/preview", {"roster_text": text}
         )
         self.assertTrue(preview.get("ok"), preview)
         self.assertEqual(preview["preview"]["name"], "Http Import")
 
         imported = self._jsonrpc(
             "/wh40k/api/roster/import",
-            {"roster_json": payload, "name": "Http Imported Name"},
+            {"roster_text": text, "name": "Http Imported Name"},
         )
         self.assertTrue(imported.get("ok"), imported)
         self.assertEqual(imported["name"], "Http Imported Name")

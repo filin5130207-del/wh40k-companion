@@ -7,7 +7,10 @@ const DB = process.env.ODOO_DB || "wh40k";
 const MEDIA =
   process.env.MEDIA_DIR ||
   "C:/Users/Павел/AppData/Local/Cursor/AgentStores/cursor_agent_stores/bc-b0114265-b6e6-437b-bd9a-f9def7ac969a/files/media/match-end-home";
-const ROSTER_JSON = path.resolve(__dirname, "../../testdata/aufychi.json");
+const ROSTER_TEXT = path.resolve(
+  __dirname,
+  "../../addons/wh40k_companion/testdata/text_rosters/aufsky-drift.txt"
+);
 
 fs.mkdirSync(MEDIA, { recursive: true });
 
@@ -59,7 +62,7 @@ async function importRoster(page) {
     page.waitForEvent("filechooser"),
     page.click("input.wh40k-file"),
   ]);
-  await fc.setFiles(ROSTER_JSON);
+  await fc.setFiles(ROSTER_TEXT);
   await page.waitForSelector("text=Превью ростера", { timeout: 20000 });
   await page.click("text=Подтвердить импорт");
   await page.waitForTimeout(2500);

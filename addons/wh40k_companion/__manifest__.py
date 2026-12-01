@@ -1,16 +1,18 @@
 {
     "name": "WH40k Battle Companion",
-    "version": "20.0.1.33.0",
+    "version": "20.0.1.34.0",
     "category": "Games",
     "summary": "Warhammer 40,000 roster import, matchmaking via QR, and in-game tracking",
     "description": """
 WH40k Battle Companion
 ======================
-Import NewRecruit/Battlescribe JSON and official-app or New Recruit text rosters, manage player profiles,
+Import official-app or New Recruit text rosters, manage player profiles,
 create matches with QR join codes, and track wounds during games.
 
 Battle App is a standalone PWA at /wh40k/app with JSON API under /wh40k/api/.
 
+20.0.1.34.0 highlights:
+- JSON / Battlescribe / New Recruit file import is removed. Rosters import only as official-app or New Recruit text (paste or .txt). Existing stored rosters stay as they are.
 20.0.1.33.0 highlights:
 - Imported roster lines that do not resolve to weapons, characteristics, or rules now live on each unit as editable «Дополнительное» text on the Rosters tab. They no longer show up there as blank weapon rows.
 20.0.1.32.0 highlights:
