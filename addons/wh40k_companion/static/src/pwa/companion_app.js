@@ -46,7 +46,6 @@ import {
     UNDO_STACK_LIMIT,
 } from "./battle_store";
 import { createMatchBus } from "./bus_client";
-import { matchRoster, parseRoster } from "./rules_catalogue";
 import { Wh40kErrorBoundary } from "./error_boundary";
 import {
     NicknameGate,
@@ -694,39 +693,9 @@ export class Wh40kCompanionApp extends Component {
         if (next !== "roster_detail") {
             this.state.rosterDetailPaneMode = "units";
         }
-        // The catalogue is the owner's rules reference. It is not copied onto
-        // match state, which is what the opponent receives.
-        if (next === "rosters" || next === "roster_detail") {
-            this.ensureRulesCatalogue();
-        }
-    }
-
-    ensureRulesCatalogue() {
-        if (this._rulesCatalogue) {
-            return Promise.resolve(this._rulesCatalogue);
-        }
-        if (this._rulesCataloguePromise) {
-            return this._rulesCataloguePromise;
-        }
-        this._rulesCataloguePromise = this.rpc(`${API}/rules/catalogue`)
-            .then((data) => {
-                this._rulesCatalogue = data.catalogue || null;
-                return this._rulesCatalogue;
-            })
-            .catch((error) => {
-                this._rulesCataloguePromise = null;
-                this._rulesCatalogueError = error;
-                return null;
-            });
-        return this._rulesCataloguePromise;
-    }
-
-    async resolveTextRoster(text) {
-        const catalogue = await this.ensureRulesCatalogue();
-        if (!catalogue) {
-            throw new Error("Rules catalogue is not loaded.");
-        }
-        return matchRoster(parseRoster(text), catalogue);
+        // Rosters / roster detail do not need the ~1.9MB rules catalogue.
+        // Import matching runs on the server; army rules for a match arrive
+        // on match.state as host_rules / guest_rules.
     }
 
     async openRosterDetail(rosterId) {
@@ -1767,27 +1736,19 @@ export class Wh40kCompanionApp extends Component {
         this.state.gameSide = "own";
         this._swipeStartX = null;
         this._swipeStartY = null;
-        this.state.ownRules = [];
-        this.state.oppRules = [];
-        this.state.rules = [];
-        const ownRosterId = data.match.is_host
-            ? data.match.host_roster_id
-            : data.match.guest_roster_id;
-        const oppRosterId = data.match.is_host
-            ? data.match.guest_roster_id
-            : data.match.host_roster_id;
-        this._rosterCache = this._rosterCache || {};
-        if (ownRosterId) {
-            const detail = await this.rpc(`${API}/roster/${ownRosterId}/detail`);
-            this._rosterCache[ownRosterId] = detail.roster;
-            this.state.ownRules = detail.roster?.rules || [];
-            this.state.rules = this.state.ownRules;
+        // Army / detachment / stratagem text already arrives on match state.
+        // Datasheet stats and chosen weapons live on unit_state[].profiles —
+        // do not refetch both roster details on every enter/resume.
+        const hostRules = data.match.host_rules || [];
+        const guestRules = data.match.guest_rules || [];
+        if (data.match.is_host) {
+            this.state.ownRules = hostRules;
+            this.state.oppRules = guestRules;
+        } else {
+            this.state.ownRules = guestRules;
+            this.state.oppRules = hostRules;
         }
-        if (oppRosterId) {
-            const other = await this.rpc(`${API}/roster/${oppRosterId}/detail`);
-            this._rosterCache[oppRosterId] = other.roster;
-            this.state.oppRules = other.roster?.rules || [];
-        }
+        this.state.rules = this.state.ownRules;
         this.setScreen("game");
     }
 

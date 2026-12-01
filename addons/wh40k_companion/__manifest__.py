@@ -1,6 +1,6 @@
 {
     "name": "WH40k Battle Companion",
-    "version": "20.0.1.34.0",
+    "version": "20.0.1.35.0",
     "category": "Games",
     "summary": "Warhammer 40,000 roster import, matchmaking via QR, and in-game tracking",
     "description": """
@@ -11,6 +11,9 @@ create matches with QR join codes, and track wounds during games.
 
 Battle App is a standalone PWA at /wh40k/app with JSON API under /wh40k/api/.
 
+20.0.1.35.0 highlights:
+- Opening Rosters no longer downloads the full rules catalogue (~1.9MB). Import matching stays on the server.
+- Entering or resuming a match reads army rules from match.state host_rules/guest_rules and uses unit_state profiles for stats/weapons. It does not call both roster detail endpoints when those fields are already present.
 20.0.1.34.0 highlights:
 - JSON / Battlescribe / New Recruit file import is removed. Rosters import only as official-app or New Recruit text (paste or .txt). Existing stored rosters stay as they are.
 20.0.1.33.0 highlights:

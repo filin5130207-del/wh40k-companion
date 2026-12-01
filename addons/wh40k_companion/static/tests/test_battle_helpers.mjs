@@ -319,6 +319,56 @@ check("own unit characteristics use the same fields as the opponent", () => {
     assert.equal(sheet.models[0].W, "2");
 });
 
+check("datasheet from match profiles keeps chosen weapons without roster cache", () => {
+    const unit = {
+        name: "Intercessors",
+        profiles: [
+            {
+                id: 11,
+                name: "Intercessor",
+                quantity: 5,
+                M: '6"',
+                T: "4",
+                Sv: "3+",
+                W: "2",
+                LD: "6+",
+                OC: "2",
+                InSv: "",
+                weapons: [
+                    {
+                        name: "Bolt rifle",
+                        range: '24"',
+                        A: "2",
+                        skill: "3+",
+                        S: "4",
+                        AP: "-1",
+                        D: "1",
+                    },
+                ],
+            },
+        ],
+    };
+    const sheet = mod.datasheetFromMatchUnit(unit, { name: unit.name, models: [] });
+    assert.equal(sheet.models.length, 1);
+    assert.equal(sheet.models[0].weapons.length, 1);
+    assert.equal(sheet.models[0].weapons[0].name, "Bolt rifle");
+    assert.equal(sheet.models[0].weapons[0].AP, "-1");
+});
+
+check("enterGame skips catalogue and dual roster detail over-fetch", () => {
+    const app = readFileSync(join(here, "../src/pwa/companion_app.js"), "utf8");
+    assert.equal(app.includes("ensureRulesCatalogue"), false);
+    assert.equal(app.includes("resolveTextRoster"), false);
+    assert.equal(app.includes('from "./rules_catalogue"'), false);
+    const loadStart = app.indexOf("async _loadGame(matchId)");
+    const loadEnd = app.indexOf("setGameSide(side)", loadStart);
+    const load = app.slice(loadStart, loadEnd);
+    assert.match(load, /host_rules/);
+    assert.match(load, /guest_rules/);
+    assert.equal(load.includes("/roster/"), false);
+    assert.equal(load.includes("/detail"), false);
+});
+
 check("squad header opens every model and a miniature opens only itself", () => {
     const state = mod.createInitialState();
     assert.deepEqual(state.openChars, {});
