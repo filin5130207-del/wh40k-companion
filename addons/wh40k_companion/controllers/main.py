@@ -10,7 +10,7 @@ from odoo.http import request
 from odoo.http.session import authenticate
 
 from ..catalogues.rules_catalogue import owner_catalogue
-from ..parsers.roster_text import RosterTextParser
+from ..parsers.roster_text import RosterTextParser, preview_dict, to_import_dict
 
 _logger = logging.getLogger(__name__)
 
@@ -305,8 +305,24 @@ class Wh40kCompanionController(http.Controller):
             raise UserError(
                 "Нужен текст ростера. Вставьте список из official app или New Recruit."
             )
-        roster = request.env["wh40k.roster"].action_import_text(partner, text, name=name)
-        preview = RosterTextParser(text).preview()
+        # One matched() for create + preview summary (no second text parse).
+        try:
+            matched = RosterTextParser(text).matched()
+        except ValueError as exc:
+            raise UserError(str(exc)) from exc
+        parsed = to_import_dict(matched)
+        if name:
+            parsed["name"] = name
+        units = [
+            unit
+            for force in parsed.get("forces") or []
+            for det in force.get("detachments") or []
+            for unit in det.get("units") or []
+        ]
+        if not units:
+            raise UserError("No units found in that roster text.")
+        roster = request.env["wh40k.roster"].action_import_parsed(partner, parsed)
+        preview = preview_dict(matched)
         return self._ok(
             roster_id=roster.id,
             name=roster.name,

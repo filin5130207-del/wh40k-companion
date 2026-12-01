@@ -79,11 +79,12 @@ class TestRosterTextImport(Wh40kPlayerMixin, TransactionCase):
         self.assertEqual(watched["match"]["guest_rules"], state["guest_rules"])
 
         logan = next(unit for unit in owner["units"] if unit["name"] == "Logan Grimnar")
-        self.assertEqual(logan["models"][0]["M"], '6"')
-        self.assertEqual(logan["models"][0]["W"], "8")
+        self.assertNotIn("models", logan)
+        self.assertEqual(logan["profiles"][0]["M"], '6"')
+        self.assertEqual(logan["profiles"][0]["W"], "8")
         axe = next(
             weapon
-            for weapon in logan["models"][0]["weapons"]
+            for weapon in logan["profiles"][0]["weapons"]
             if weapon["name"] == "Axe Morkai – strike"
         )
         self.assertTrue(axe["A"])
@@ -95,7 +96,7 @@ class TestRosterTextImport(Wh40kPlayerMixin, TransactionCase):
                 weapon
                 for unit in payload["units"]
                 if unit["name"] == "Wolf Guard Terminators"
-                for model in unit["models"]
+                for model in unit["profiles"]
                 for weapon in model["weapons"]
                 if weapon["name"].lower() == "storm shield"
             )

@@ -488,9 +488,12 @@ class Wh40kMatch(models.Model):
 
         changed_entries = []
         changed_undo = {}
+        # When we allocate a rev, reuse it as lines_rev — no second MAX(rev).
+        lines_rev = None
         if pending or model_pending:
             rev = self._next_line_rev()
-            changed_ids = []
+            lines_rev = rev
+            changed_lines = self.env["wh40k.match.unit.line"]
             for line, entry in model_pending:
                 applied = line.adjust_model(
                     entry.get("model_key"),
@@ -499,18 +502,22 @@ class Wh40kMatch(models.Model):
                     rev=rev,
                 )
                 if applied:
-                    changed_ids.append(line.id)
+                    changed_lines |= line
             for line, entry, stack in pending:
                 line.action_apply_snapshot(entry, undo_stack=stack, rev=rev)
-                changed_ids.append(line.id)
-            if changed_ids:
-                for line in self.env["wh40k.match.unit.line"].browse(changed_ids):
-                    changed_entries.append(line.to_state_entry())
+                changed_lines |= line
+            if changed_lines:
+                for line in changed_lines:
+                    # Delta path: keep the lines_only contract (model_rows, no
+                    # profiles/weapons) without re-browsing the same lines.
+                    changed_entries.append(line.to_state_entry(for_delta=True))
                     changed_undo[str(line.unit_id.id)] = line._undo_list()
                 self._notify_match_changed(lines_rev=rev, lines_only=True)
 
+        if lines_rev is None:
+            lines_rev = self._lines_rev()
         return {
-            "lines_rev": self._lines_rev(),
+            "lines_rev": lines_rev,
             "write_date": self._db_write_date_string(),
             "delta": {"lines": changed_entries, "undo": changed_undo},
         }
@@ -1052,7 +1059,7 @@ class Wh40kMatch(models.Model):
         undo = {}
         entries = []
         for line in lines:
-            entries.append(line.to_state_entry())
+            entries.append(line.to_state_entry(for_delta=True))
             undo[str(line.unit_id.id)] = line._undo_list()
         return {"lines": entries, "undo": undo}
 
