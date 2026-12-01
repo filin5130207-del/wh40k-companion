@@ -253,10 +253,29 @@ export class Wh40kCompanionApp extends Component {
         return (this.state.rosterDetail && this.state.rosterDetail.rules) || [];
     }
 
+    rosterModelList(unit) {
+        if (!unit) {
+            return [];
+        }
+        if (Array.isArray(unit.models) && unit.models.length) {
+            return unit.models;
+        }
+        if (Array.isArray(unit.profiles) && unit.profiles.length) {
+            return unit.profiles;
+        }
+        if (Array.isArray(unit.models)) {
+            return unit.models;
+        }
+        if (Array.isArray(unit.profiles)) {
+            return unit.profiles;
+        }
+        return [];
+    }
+
     rosterUnitLabel(unit) {
         const pts = unit.points != null ? `${unit.points} pts` : "";
         const qty = unit.quantity != null ? `×${unit.quantity}` : "";
-        const models = (unit.models || []).reduce((n, m) => n + (m.quantity || 0), 0);
+        const models = this.rosterModelList(unit).reduce((n, m) => n + (m.quantity || 0), 0);
         const modelBit = models ? `${models} models` : "";
         return [pts, qty, modelBit].filter(Boolean).join(" · ") || "Даташит";
     }
@@ -377,20 +396,19 @@ export class Wh40kCompanionApp extends Component {
         if (!unit) {
             return [];
         }
-        if (Array.isArray(unit.profiles) && unit.profiles.length) {
-            return unit.profiles;
-        }
-        if (Array.isArray(unit.models) && unit.models.length) {
-            return unit.models;
+        const fromUnit = this.rosterModelList(unit);
+        if (fromUnit.length) {
+            return fromUnit;
         }
         if (unit.unit_id == null) {
             return [];
         }
         const detail = this.findUnitDetail(unit);
-        if (!detail || !Array.isArray(detail.models) || !detail.models.length) {
+        const cached = this.rosterModelList(detail);
+        if (!cached.length) {
             return [];
         }
-        return detail.models.map((model) => ({
+        return cached.map((model) => ({
             id: model.id,
             name: model.name,
             quantity: model.quantity,
@@ -435,11 +453,17 @@ export class Wh40kCompanionApp extends Component {
     }
 
     rosterWeaponRows(unit) {
-        return weaponRowsFromModels(unit && unit.models);
+        return weaponRowsFromModels(this.rosterModelList(unit));
     }
 
     isRosterDetailUnit(unit) {
-        return !!(unit && unit.id != null && Array.isArray(unit.models));
+        // Roster detail units use profiles (canonical). models stayed as a
+        // compat alias and may be absent after the server stopped duplicating it.
+        return !!(
+            unit &&
+            unit.id != null &&
+            (Array.isArray(unit.models) || Array.isArray(unit.profiles))
+        );
     }
 
     unitRenameOpen(unit) {
@@ -668,7 +692,7 @@ export class Wh40kCompanionApp extends Component {
 
     matchWeaponRows(unit) {
         const detail = this.findUnitDetail(unit);
-        const cached = (detail && detail.models) || [];
+        const cached = this.rosterModelList(detail);
         if (cached.some((model) => model && (model.weapons || []).length)) {
             return weaponRowsFromModels(cached);
         }
@@ -1853,16 +1877,21 @@ export class Wh40kCompanionApp extends Component {
         for (const roster of Object.values(cache)) {
             const found = (roster.units || []).find((u) => u.id === unit.unit_id);
             if (found) {
-                return found;
+                const models = this.rosterModelList(found);
+                return { ...found, models, name: found.name || unit.name };
             }
         }
         return { name: unit.name, models: [] };
     }
 
     openDatasheet(unit) {
-        // Roster-detail units already carry models/weapons; match units need cache lookup.
-        if (unit && Array.isArray(unit.models)) {
-            this.state.datasheet = unit;
+        // Roster-detail units already carry profiles/weapons; match units use
+        // unit_state profiles (and an optional roster cache).
+        if (this.isRosterDetailUnit(unit)) {
+            this.state.datasheet = {
+                name: unit.name,
+                models: this.rosterModelList(unit),
+            };
             return;
         }
         this.state.datasheet = datasheetFromMatchUnit(unit, this.findUnitDetail(unit));

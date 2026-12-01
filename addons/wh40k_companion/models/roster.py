@@ -207,6 +207,11 @@ class Wh40kRoster(models.Model):
             roster = self.sudo()
         units = []
         rules = roster.rules_payload()
+        unit_rs = roster.force_ids.detachment_ids.unit_ids
+        # Prefetch nested weapon/ability trees once (same idea as match profiles).
+        unit_rs.mapped("ability_ids")
+        unit_rs.mapped("model_ids.weapon_ids")
+        unit_rs.mapped("model_ids.ability_ids")
 
         for force in roster.force_ids:
             for det in force.detachment_ids:

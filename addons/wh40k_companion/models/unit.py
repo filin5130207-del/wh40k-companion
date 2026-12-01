@@ -136,7 +136,9 @@ class Wh40kUnit(models.Model):
 
     def to_roster_detail_dict(self):
         self.ensure_one()
-        models_payload = self.to_model_profiles_payload()
+        # Canonical key is profiles. Older clients also read models; the PWA
+        # treats profiles as the model list when models is absent.
+        profiles_payload = self.to_model_profiles_payload()
         return {
             "id": self.id,
             "name": self.name,
@@ -150,8 +152,7 @@ class Wh40kUnit(models.Model):
                 }
                 for ability in self.ability_ids
             ],
-            "models": models_payload,
-            "profiles": models_payload,
+            "profiles": profiles_payload,
             "model_rows": self._model_row_seed(),
             "extra_text": self.extra_text or "",
         }

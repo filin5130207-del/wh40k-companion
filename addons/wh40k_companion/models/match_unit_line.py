@@ -259,8 +259,17 @@ class Wh40kMatchUnitLine(models.Model):
         self.write(vals)
         return True
 
-    def to_state_entry(self):
+    def to_state_entry(self, for_delta=False):
         self.ensure_one()
+        # Full state and wound deltas share the same line shape (lines_only
+        # contract). For delta, prefer the already-written model_state JSON and
+        # skip reseeding from the roster unit when that JSON is present.
+        if for_delta:
+            rows = self._parsed_model_state()
+            if not rows:
+                rows = self.model_rows()
+        else:
+            rows = self.model_rows()
         return {
             "line_id": self.id,
             "unit_id": self.unit_id.id,
@@ -271,7 +280,7 @@ class Wh40kMatchUnitLine(models.Model):
             "wounds": self.wounds,
             "wounds_remaining": self.wounds_remaining,
             "destroyed": bool(self.destroyed),
-            "model_rows": self.model_rows(),
+            "model_rows": rows,
         }
 
     @api.model

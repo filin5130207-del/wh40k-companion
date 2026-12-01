@@ -1120,9 +1120,13 @@ class RosterTextParser:
             raise ValueError("Roster text is empty")
         self.text = text
         self.catalogue = catalogue if catalogue is not None else load_catalogue()
+        self._matched: dict[str, Any] | None = None
 
     def matched(self) -> dict[str, Any]:
-        return match_roster(parse_roster(self.text), self.catalogue)
+        # Cache so preview + import in one request share a single parse/match.
+        if self._matched is None:
+            self._matched = match_roster(parse_roster(self.text), self.catalogue)
+        return self._matched
 
     def preview(self) -> dict[str, Any]:
         return preview_dict(self.matched())
