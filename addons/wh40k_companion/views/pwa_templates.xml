@@ -23,9 +23,16 @@
                         wh40k_bus_last_id: <t t-out="bus_last_id"/>,
                     };
                 </script>
-                <t t-call-assets="wh40k_companion.assets_pwa"/>
+                <t t-call-assets="wh40k_companion.assets_pwa" defer_load="True"/>
             </head>
-            <body class="wh40k-pwa-body o_web_client"/>
+            <body class="wh40k-pwa-body o_web_client">
+                <div id="wh40k-boot" style="position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0e1319;color:#e8eef7;font-family:Segoe UI,Helvetica Neue,sans-serif;">
+                    <div style="text-align:center;">
+                        <div style="font-size:1.4rem;letter-spacing:0.04em;text-transform:uppercase;font-weight:700;">WH40k <span style="color:#c45c26;">Companion</span></div>
+                        <div data-wh40k-boot-note="1" style="margin-top:0.75rem;color:#9aa8bc;font-size:0.95rem;">Loading…</div>
+                    </div>
+                </div>
+            </body>
         </html>
     </template>
 </odoo>

@@ -145,4 +145,33 @@
             </div>
         </t>
     </template>
+
+    <!-- The stock form starts with d-none until web.assets_frontend_lazy runs.
+         That bundle is the long wait before the fields paint. The same rule
+         the bundle uses: hide the form only when more than one account is saved. -->
+    <template id="login_form_early" inherit_id="web.login" name="Show login form before lazy assets">
+        <xpath expr="//form[@data-captcha='login']" position="after">
+            <script type="text/javascript">
+                (function () {
+                    var form = document.querySelector("form.oe_login_form");
+                    if (!form) {
+                        return;
+                    }
+                    var users = [];
+                    try {
+                        var raw = localStorage.getItem("web.lastConnectedUser");
+                        if (raw) {
+                            users = JSON.parse(raw);
+                        }
+                    } catch (e) {
+                        users = [];
+                    }
+                    if (Array.isArray(users) &amp;&amp; users.length &gt; 1) {
+                        return;
+                    }
+                    form.classList.remove("d-none");
+                })();
+            </script>
+        </xpath>
+    </template>
 </odoo>
