@@ -2,9 +2,13 @@
 <odoo>
     <template id="landing_page" name="WH40k Companion Landing">
         <t t-set="head">
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
             <t t-call-assets="wh40k_companion.assets_public"/>
             <style>
                 body { margin: 0; background: #0e1319; }
+                /* web.layout has no viewport meta. Without the tag above a
+                   phone lays this out at desktop width and shrinks the type.
+                   At 390px the card and buttons already fit. */
                 .wh40k-public { max-width: 520px; margin: 4rem auto; padding: 1rem; }
             </style>
         </t>
@@ -126,9 +130,12 @@
 
     <template id="join_gate" name="WH40k Companion Join Gate">
         <t t-set="head">
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
             <t t-call-assets="wh40k_companion.assets_public"/>
             <style>
                 body { margin: 0; background: #0e1319; }
+                /* Same as the landing page: web.layout has no viewport meta,
+                   so a phone would shrink this gate. The card already fits at 390px. */
                 .wh40k-public { max-width: 520px; margin: 4rem auto; padding: 1rem; }
             </style>
         </t>

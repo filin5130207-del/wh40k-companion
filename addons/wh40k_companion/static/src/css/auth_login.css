@@ -1,0 +1,20 @@
+/* /web/login user switcher. A long saved name is a flex item with
+   min-width: auto, so it widens the 300px card and the phone page scrolls
+   sideways. Clip the name; keep the avatar and the remove control. */
+.o_user_switch .list-group-item {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.o_user_switch .list-group-item > span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.o_user_switch .list-group-item > span > img,
+.o_user_switch .list-group-item > i {
+    flex: 0 0 auto;
+}
