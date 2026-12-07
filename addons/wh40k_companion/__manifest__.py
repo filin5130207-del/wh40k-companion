@@ -61,6 +61,10 @@ Battle App is a standalone PWA at /wh40k/app with JSON API under /wh40k/api/.
         "wh40k_companion.assets_public": [
             "wh40k_companion/static/src/css/companion.css",
         ],
+        # Odoo /web/login (frontend layout). Keeps the saved-user list inside a phone.
+        "web.assets_frontend": [
+            "wh40k_companion/static/src/css/auth_login.css",
+        ],
         # Standalone PWA. Mirror web.assets_backend / point_of_sale.base_app:
         # Bootstrap 5 defines $theme-colors-rgb in _maps.scss. Without it,
         # utilities.scss fails and Odoo serves the red "css error" footer.
