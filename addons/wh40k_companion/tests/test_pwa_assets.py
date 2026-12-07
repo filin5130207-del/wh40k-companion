@@ -54,3 +54,12 @@ class TestWh40kPwaAssets(HttpCase):
             "wh40k" in body or "owl" in body or "battle" in body,
             app.text[:500],
         )
+        # The OWL bundle is deferred so the boot screen can paint first.
+        self.assertIn('id="wh40k-boot"', app.text)
+        self.assertIn('defer="defer"', app.text)
+
+    def test_login_form_paints_before_lazy_bundle(self):
+        page = self.url_open("/web/login")
+        self.assertEqual(page.status_code, 200, page.text[:400])
+        self.assertIn("web.lastConnectedUser", page.text)
+        self.assertIn("form.oe_login_form", page.text)

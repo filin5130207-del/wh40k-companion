@@ -1,6 +1,6 @@
 {
     "name": "WH40k Battle Companion",
-    "version": "20.0.1.27.0",
+    "version": "20.0.1.28.0",
     "category": "Games",
     "summary": "Warhammer 40,000 roster import, matchmaking via QR, and in-game tracking",
     "description": """
@@ -11,6 +11,8 @@ create matches with QR join codes, and track wounds during games.
 
 Battle App is a standalone PWA at /wh40k/app with JSON API under /wh40k/api/.
 
+20.0.1.28.0 highlights:
+- The Battle App shell paints a boot screen and loads the OWL bundle with defer, so the first paint does not wait on that script. The login form is shown while the page is parsed when at most one account is saved on the device.
 20.0.1.27.0 highlights:
 - Rules catalogue for standard-r4-s1-e1 (every faction) loads for the signed-in player. Match state does not carry army-rule bodies, detachment rule bodies, or stratagem when/target/effect.
 20.0.1.26.0 highlights:
